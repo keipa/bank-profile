@@ -215,33 +215,30 @@ else
         </section>
 
         @* ─── Scene 4: Feature Matrix ─── *@
-        @if (_groupedMetrics != null && _groupedMetrics.TryGetValue(BankMetricsExtractorService.FeatureMatrixSectionKey, out var featureMatrixMetrics) && featureMatrixMetrics.Count > 0)
-        {
-            <section class="scene scene-feature-matrix" data-scene-title="@Localization.GetString("page.bankDetail.featureMatrix.sectionTitle")">
-                <div class="scene-inner">
-                    <div class="scene-section-header">
-                        <i class="fas fa-th scene-section-icon" aria-hidden="true"></i>
-                        <h2 class="scene-section-title">@Localization.GetString("page.bankDetail.featureMatrix.sectionTitle")</h2>
-                    </div>
-                    <FeatureMatrixSection Metrics="@featureMatrixMetrics"
-                                         BankCode="@BankCode"
-                                         AccentColor="@(_bank.Theme?.AccentColor ?? "#007AFF")" />
+        <section class="scene scene-feature-matrix" data-scene-title="@Localization.GetString("page.bankDetail.featureMatrix.sectionTitle")">
+            <div class="scene-inner">
+                <div class="scene-section-header">
+                    <i class="fas fa-th scene-section-icon" aria-hidden="true"></i>
+                    <h2 class="scene-section-title">@Localization.GetString("page.bankDetail.featureMatrix.sectionTitle")</h2>
                 </div>
+                <FeatureMatrixSection Metrics="@GetFeatureMatrixMetrics()"
+                                     BankCode="@BankCode"
+                                     AccentColor="@(_bank.Theme?.AccentColor ?? "#007AFF")" />
+            </div>
 
-                @if (HasNextScene(3))
-                {
-                    <button type="button"
-                            class="scene-next-arrow"
-                            aria-label="Scroll to next section"
-                            @onclick="() => ScrollToNextScene(3)">
-                        <span class="scene-next-arrow-icon" aria-hidden="true">
-                            <i class="fas fa-chevron-down"></i>
-                            <i class="fas fa-chevron-down"></i>
-                        </span>
-                    </button>
-                }
-            </section>
-        }
+            @if (HasNextScene(3))
+            {
+                <button type="button"
+                        class="scene-next-arrow"
+                        aria-label="Scroll to next section"
+                        @onclick="() => ScrollToNextScene(3)">
+                    <span class="scene-next-arrow-icon" aria-hidden="true">
+                        <i class="fas fa-chevron-down"></i>
+                        <i class="fas fa-chevron-down"></i>
+                    </span>
+                </button>
+            }
+        </section>
 
         @* ─── Scene 5: Fee Breakdown ─── *@
         <section class="scene scene-fee-breakdown" data-scene-title="@Localization.GetString("BankDetail.FeeBreakdown")">
@@ -938,37 +935,52 @@ else
         
         return new List<FeatureStatus>
         {
-            new("SWIFT", _bank.Systems?.SwiftAvailable == true ? "available" : "unavailable", "fa-exchange-alt"),
-            new("SEPA", _bank.Systems?.SepaAvailable == true ? "available" : "unavailable", "fa-euro-sign"),
-            new("IBAN", _bank.Systems?.IbanSupported == true ? "available" : "unavailable", "fa-hashtag"),
-            new("Visa", _bank.Systems?.CardSystems?.Contains("visa") == true ? "available" : "unavailable", "fa-cc-visa"),
-            new("Mastercard", _bank.Systems?.CardSystems?.Contains("mastercard") == true ? "available" : "unavailable", "fa-cc-mastercard"),
-            new("Apple Pay", _bank.DigitalChannels?.Ios == true ? "partial" : "unavailable", "fa-apple"),
-            new("Google Pay", _bank.DigitalChannels?.Android == true ? "partial" : "unavailable", "fa-google"),
+            new("SWIFT", _bank.Systems?.SwiftAvailable == true ? "available" : (_bank.Systems == null ? "unknown" : "unavailable"), "fa-exchange-alt"),
+            new("SEPA", _bank.Systems?.SepaAvailable == true ? "available" : (_bank.Systems == null ? "unknown" : "unavailable"), "fa-euro-sign"),
+            new("IBAN", _bank.Systems?.IbanSupported == true ? "available" : (_bank.Systems == null ? "unknown" : "unavailable"), "fa-hashtag"),
+            new("Visa", _bank.Systems?.CardSystems?.Contains("visa") == true ? "available" : "unknown", "fa-cc-visa"),
+            new("Mastercard", _bank.Systems?.CardSystems?.Contains("mastercard") == true ? "available" : "unknown", "fa-cc-mastercard"),
+            new("Apple Pay", _bank.DigitalChannels?.Ios == true ? "partial" : "unknown", "fa-apple"),
+            new("Google Pay", _bank.DigitalChannels?.Android == true ? "partial" : "unknown", "fa-google"),
             new("Multi-Currency", "available", "fa-coins"), // Mock - no currencies list field
-            new("Loan Support", _bank.Products?.Loans == true ? "available" : "unavailable", "fa-hand-holding-usd"),
-            new("Mortgage", _bank.Products?.Mortgages == true ? "available" : "unavailable", "fa-home"),
-            new("Savings Account", _bank.Products?.Savings == true ? "available" : "unavailable", "fa-piggy-bank"),
-            new("Investment Tools", _bank.Products?.InvestmentTools == true ? "available" : "unavailable", "fa-chart-line"),
-            new("Branch Network", _bank.Branches?.Count > 0 ? "available" : "unavailable", "fa-building"),
-            new("ATM Network", _bank.Branches?.AtmCount > 0 ? "available" : "unavailable", "fa-money-bill"),
-            new("Online Banking", _bank.DigitalChannels?.WebBanking == true ? "available" : "unavailable", "fa-laptop"),
-            new("Mobile App", _bank.DigitalChannels?.MobileApp == true ? "available" : "unavailable", "fa-mobile-alt"),
-            new("Card Issuing", _bank.Systems?.CardSystems?.Any() == true ? "available" : "unavailable", "fa-credit-card"),
-            new("FATCA Compliant", _bank.Compliance?.FATCA == true ? "available" : "partial", "fa-shield-alt"),
-            new("CRS Compliant", _bank.Compliance?.CRS == true ? "available" : "partial", "fa-globe"),
-            new("Joint Accounts", "available", "fa-users"), // Mock - no field for joint accounts
-            new("Business Accounts", _bank.Clients?.Business > 0 ? "available" : "unavailable", "fa-briefcase"),
-            new("Cross-Border Payments", "partial", "fa-plane"), // Mock - transactions only has OutgoingDestinations
-            new("Instant Transfers", _bank.Systems?.InstantTransfers == true ? "available" : "unavailable", "fa-bolt"),
-            new("Scheduled Payments", "partial", "fa-calendar-alt"), // Mock - no recurring payments field
-            new("E-Signature", "partial", "fa-file-signature"), // Mock - no e-signature field
-            new("24/7 Support", "partial", "fa-headset"), // Mock - no support field
-            new("Premium Support", "partial", "fa-crown"), // Mock
-            new("Trade Finance", _bank.Products?.TradeFinance == true ? "available" : "unavailable", "fa-ship"),
-            new("Private Banking", _bank.Clients?.PrivateBanking > 0 ? "partial" : "unavailable", "fa-user-tie"),
-            new("Escrow Services", _bank.Products?.Escrow == true ? "available" : "unavailable", "fa-lock")
+            new("Loan Support", _bank.Products?.Loans == true ? "available" : "unknown", "fa-hand-holding-usd"),
+            new("Mortgage", _bank.Products?.Mortgages == true ? "available" : "unknown", "fa-home"),
+            new("Savings Account", _bank.Products?.Savings == true ? "available" : "unknown", "fa-piggy-bank"),
+            new("Investment Tools", _bank.Products?.InvestmentTools == true ? "available" : "unknown", "fa-chart-line"),
+            new("Branch Network", _bank.Branches?.Count > 0 ? "available" : "unknown", "fa-building"),
+            new("ATM Network", _bank.Branches?.AtmCount > 0 ? "available" : "unknown", "fa-money-bill"),
+            new("Online Banking", _bank.DigitalChannels?.WebBanking == true ? "available" : "unknown", "fa-laptop"),
+            new("Mobile App", _bank.DigitalChannels?.MobileApp == true ? "available" : "unknown", "fa-mobile-alt"),
+            new("Card Issuing", _bank.Systems?.CardSystems?.Any() == true ? "available" : "unknown", "fa-credit-card"),
+            new("FATCA Compliant", _bank.Compliance?.FATCA == true ? "available" : "unknown", "fa-shield-alt"),
+            new("CRS Compliant", _bank.Compliance?.CRS == true ? "available" : "unknown", "fa-globe"),
+            new("Joint Accounts", "unknown", "fa-users"), // Mock - no field for joint accounts
+            new("Business Accounts", _bank.Clients?.Business > 0 ? "available" : "unknown", "fa-briefcase"),
+            new("Cross-Border Payments", "unknown", "fa-plane"), // Mock - transactions only has OutgoingDestinations
+            new("Instant Transfers", _bank.Systems?.InstantTransfers == true ? "available" : "unknown", "fa-bolt"),
+            new("Scheduled Payments", "unknown", "fa-calendar-alt"), // Mock - no recurring payments field
+            new("E-Signature", "unknown", "fa-file-signature"), // Mock - no e-signature field
+            new("24/7 Support", "unknown", "fa-headset"), // Mock - no support field
+            new("Premium Support", "unknown", "fa-crown"), // Mock
+            new("Trade Finance", _bank.Products?.TradeFinance == true ? "available" : "unknown", "fa-ship"),
+            new("Private Banking", _bank.Clients?.PrivateBanking > 0 ? "partial" : "unknown", "fa-user-tie"),
+            new("Escrow Services", _bank.Products?.Escrow == true ? "available" : "unknown", "fa-lock")
         };
+    }
+
+    private List<MetricDto> GetFeatureMatrixMetrics()
+    {
+        var features = GetStandardFeatureStatuses();
+        return features.Select(f => new MetricDto
+        {
+            Key = f.Name.ToLowerInvariant().Replace(" ", "-"),
+            Label = f.Name,
+            Icon = f.Icon,
+            Type = MetricType.Boolean,
+            Value = f.Status == "available" ? (object)true : 
+                    f.Status == "unavailable" ? (object)false : 
+                    (object)"unknown" // unknown = string value triggers question mark
+        }).ToList();
     }
 
     private Dictionary<string, List<FeeItem>> GetGroupedFees()
