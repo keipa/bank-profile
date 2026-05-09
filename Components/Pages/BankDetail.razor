@@ -117,7 +117,38 @@ else
             }
         </section>
 
-        @* ─── Scene 2: Feature Matrix ─── *@
+        @* ─── Scene 2: Demo Summary ─── *@
+        <section class="scene scene-demo-summary" data-scene-title="@Localization.GetString("BankDetail.DemoSummary")">
+            <div class="scene-inner">
+                <h2 class="scene-title">@Localization.GetString("BankDetail.DemoSummary")</h2>
+                
+                <div class="bd-grid-3col">
+                    @foreach (var metric in _demoMetrics)
+                    {
+                        <div class="bd-card">
+                            <i class="fas @metric.Icon bd-card-label"></i>
+                            <p class="bd-card-value">@metric.Value</p>
+                            <p class="bd-card-label">@metric.Label</p>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            @if (HasNextScene(1))
+            {
+                <button type="button"
+                        class="scene-next-arrow"
+                        aria-label="Scroll to next section"
+                        @onclick="() => ScrollToNextScene(1)">
+                    <span class="scene-next-arrow-icon" aria-hidden="true">
+                        <i class="fas fa-chevron-down"></i>
+                        <i class="fas fa-chevron-down"></i>
+                    </span>
+                </button>
+            }
+        </section>
+
+        @* ─── Scene 3: Feature Matrix ─── *@
         @if (_groupedMetrics != null && _groupedMetrics.TryGetValue(BankMetricsExtractorService.FeatureMatrixSectionKey, out var featureMatrixMetrics) && featureMatrixMetrics.Count > 0)
         {
             <section class="scene scene-feature-matrix" data-scene-title="@Localization.GetString("page.bankDetail.featureMatrix.sectionTitle")">
@@ -131,12 +162,12 @@ else
                                          AccentColor="@(_bank.Theme?.AccentColor ?? "#007AFF")" />
                 </div>
 
-                @if (HasNextScene(1))
+                @if (HasNextScene(2))
                 {
                     <button type="button"
                             class="scene-next-arrow"
                             aria-label="Scroll to next section"
-                            @onclick="() => ScrollToNextScene(1)">
+                            @onclick="() => ScrollToNextScene(2)">
                         <span class="scene-next-arrow-icon" aria-hidden="true">
                             <i class="fas fa-chevron-down"></i>
                             <i class="fas fa-chevron-down"></i>
@@ -435,6 +466,7 @@ else
     private int _activeSceneIndex;
     private DotNetObjectReference<BankDetail>? _sceneRef;
     private List<string> _sceneLabels = new();
+    private List<DemoMetric> _demoMetrics = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -452,6 +484,7 @@ else
             BuildTransactionDestinations(_bank);
             BuildSceneLabels();
             BuildCardDesigns();
+            _demoMetrics = GetDemoSummaryMetrics();
             _bankSerializedJson = JsonSerializer.Serialize(_bank, BankJsonSerializerOptions);
 
             // Set default language based on country if no preference exists
