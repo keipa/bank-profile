@@ -935,36 +935,36 @@ else
         
         return new List<FeatureStatus>
         {
-            new("SWIFT", _bank.Systems?.SwiftAvailable == true ? "available" : (_bank.Systems == null ? "unknown" : "unavailable"), "fa-exchange-alt"),
-            new("SEPA", _bank.Systems?.SepaAvailable == true ? "available" : (_bank.Systems == null ? "unknown" : "unavailable"), "fa-euro-sign"),
-            new("IBAN", _bank.Systems?.IbanSupported == true ? "available" : (_bank.Systems == null ? "unknown" : "unavailable"), "fa-hashtag"),
-            new("Visa", _bank.Systems?.CardSystems?.Contains("visa") == true ? "available" : "unknown", "fa-cc-visa"),
-            new("Mastercard", _bank.Systems?.CardSystems?.Contains("mastercard") == true ? "available" : "unknown", "fa-cc-mastercard"),
-            new("Apple Pay", _bank.DigitalChannels?.Ios == true ? "partial" : "unknown", "fa-apple"),
-            new("Google Pay", _bank.DigitalChannels?.Android == true ? "partial" : "unknown", "fa-google"),
-            new("Multi-Currency", "available", "fa-coins"), // Mock - no currencies list field
-            new("Loan Support", _bank.Products?.Loans == true ? "available" : "unknown", "fa-hand-holding-usd"),
-            new("Mortgage", _bank.Products?.Mortgages == true ? "available" : "unknown", "fa-home"),
-            new("Savings Account", _bank.Products?.Savings == true ? "available" : "unknown", "fa-piggy-bank"),
-            new("Investment Tools", _bank.Products?.InvestmentTools == true ? "available" : "unknown", "fa-chart-line"),
-            new("Branch Network", _bank.Branches?.Count > 0 ? "available" : "unknown", "fa-building"),
-            new("ATM Network", _bank.Branches?.AtmCount > 0 ? "available" : "unknown", "fa-money-bill"),
-            new("Online Banking", _bank.DigitalChannels?.WebBanking == true ? "available" : "unknown", "fa-laptop"),
-            new("Mobile App", _bank.DigitalChannels?.MobileApp == true ? "available" : "unknown", "fa-mobile-alt"),
-            new("Card Issuing", _bank.Systems?.CardSystems?.Any() == true ? "available" : "unknown", "fa-credit-card"),
-            new("FATCA Compliant", _bank.Compliance?.FATCA == true ? "available" : "unknown", "fa-shield-alt"),
-            new("CRS Compliant", _bank.Compliance?.CRS == true ? "available" : "unknown", "fa-globe"),
-            new("Joint Accounts", "unknown", "fa-users"), // Mock - no field for joint accounts
-            new("Business Accounts", _bank.Clients?.Business > 0 ? "available" : "unknown", "fa-briefcase"),
-            new("Cross-Border Payments", "unknown", "fa-plane"), // Mock - transactions only has OutgoingDestinations
-            new("Instant Transfers", _bank.Systems?.InstantTransfers == true ? "available" : "unknown", "fa-bolt"),
-            new("Scheduled Payments", "unknown", "fa-calendar-alt"), // Mock - no recurring payments field
-            new("E-Signature", "unknown", "fa-file-signature"), // Mock - no e-signature field
-            new("24/7 Support", "unknown", "fa-headset"), // Mock - no support field
-            new("Premium Support", "unknown", "fa-crown"), // Mock
-            new("Trade Finance", _bank.Products?.TradeFinance == true ? "available" : "unknown", "fa-ship"),
-            new("Private Banking", _bank.Clients?.PrivateBanking > 0 ? "partial" : "unknown", "fa-user-tie"),
-            new("Escrow Services", _bank.Products?.Escrow == true ? "available" : "unknown", "fa-lock")
+            new("SWIFT", _bank.Systems?.SwiftAvailable == true ? "available" : (_bank.Systems == null ? "unknown" : "unavailable"), "fas fa-exchange-alt"),
+            new("SEPA", _bank.Systems?.SepaAvailable == true ? "available" : (_bank.Systems == null ? "unknown" : "unavailable"), "fas fa-euro-sign"),
+            new("IBAN", _bank.Systems?.IbanSupported == true ? "available" : (_bank.Systems == null ? "unknown" : "unavailable"), "fas fa-hashtag"),
+            new("Visa", _bank.Systems?.CardSystems?.Contains("visa") == true ? "available" : "unknown", "fab fa-cc-visa"),
+            new("Mastercard", _bank.Systems?.CardSystems?.Contains("mastercard") == true ? "available" : "unknown", "fab fa-cc-mastercard"),
+            new("Apple Pay", _bank.DigitalChannels?.Ios == true ? "partial" : "unknown", "fab fa-apple"),
+            new("Google Pay", _bank.DigitalChannels?.Android == true ? "partial" : "unknown", "fab fa-google"),
+            new("Multi-Currency", "available", "fas fa-coins"), // Mock - no currencies list field
+            new("Loan Support", _bank.Products?.Loans == true ? "available" : "unknown", "fas fa-hand-holding-usd"),
+            new("Mortgage", _bank.Products?.Mortgages == true ? "available" : "unknown", "fas fa-home"),
+            new("Savings Account", _bank.Products?.Savings == true ? "available" : "unknown", "fas fa-piggy-bank"),
+            new("Investment Tools", _bank.Products?.InvestmentTools == true ? "available" : "unknown", "fas fa-chart-line"),
+            new("Branch Network", _bank.Branches?.Count > 0 ? "available" : "unknown", "fas fa-building"),
+            new("ATM Network", _bank.Branches?.AtmCount > 0 ? "available" : "unknown", "fas fa-money-bill"),
+            new("Online Banking", _bank.DigitalChannels?.WebBanking == true ? "available" : "unknown", "fas fa-laptop"),
+            new("Mobile App", _bank.DigitalChannels?.MobileApp == true ? "available" : "unknown", "fas fa-mobile-alt"),
+            new("Card Issuing", _bank.Systems?.CardSystems?.Any() == true ? "available" : "unknown", "fas fa-credit-card"),
+            new("FATCA Compliant", _bank.Compliance?.FATCA == true ? "available" : "unknown", "fas fa-shield-alt"),
+            new("CRS Compliant", _bank.Compliance?.CRS == true ? "available" : "unknown", "fas fa-globe"),
+            new("Joint Accounts", "unknown", "fas fa-users"), // Mock - no field for joint accounts
+            new("Business Accounts", _bank.Clients?.Business > 0 ? "available" : "unknown", "fas fa-briefcase"),
+            new("Cross-Border Payments", "unknown", "fas fa-plane"), // Mock - transactions only has OutgoingDestinations
+            new("Instant Transfers", _bank.Systems?.InstantTransfers == true ? "available" : "unknown", "fas fa-bolt"),
+            new("Scheduled Payments", "unknown", "fas fa-calendar-alt"), // Mock - no recurring payments field
+            new("E-Signature", "unknown", "fas fa-file-signature"), // Mock - no e-signature field
+            new("24/7 Support", "unknown", "fas fa-headset"), // Mock - no support field
+            new("Premium Support", "unknown", "fas fa-crown"), // Mock
+            new("Trade Finance", _bank.Products?.TradeFinance == true ? "available" : "unknown", "fas fa-ship"),
+            new("Private Banking", _bank.Clients?.PrivateBanking > 0 ? "partial" : "unknown", "fas fa-user-tie"),
+            new("Escrow Services", _bank.Products?.Escrow == true ? "available" : "unknown", "fas fa-lock")
         };
     }
 
