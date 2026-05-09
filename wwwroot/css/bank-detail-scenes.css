@@ -1,0 +1,329 @@
+/* Bank Detail Scenes CSS - Scene-specific styles for BankDetail.razor */
+
+/* ===================================
+   CSS Custom Properties
+   =================================== */
+:root {
+    /* Colors */
+    --bd-card-bg: rgba(255, 255, 255, 0.08);
+    --bd-card-border: rgba(255, 255, 255, 0.15);
+    --bd-card-bg-hover: rgba(255, 255, 255, 0.12);
+    --bd-text-primary: rgba(255, 255, 255, 0.95);
+    --bd-text-secondary: rgba(255, 255, 255, 0.6);
+    --bd-status-success: #34C759;
+    --bd-status-error: #FF3B30;
+    --bd-status-warning: #FF9500;
+    
+    /* Typography */
+    --bd-hero-size: 72px;
+    --bd-card-value-size: 36px;
+    --bd-label-size: 13px;
+    
+    /* Spacing */
+    --bd-card-padding: 24px;
+    --bd-card-gap: 20px;
+    --bd-border-radius: 12px;
+}
+
+@media (max-width: 768px) {
+    :root {
+        --bd-hero-size: 48px;
+        --bd-card-value-size: 28px;
+        --bd-card-padding: 16px;
+        --bd-card-gap: 12px;
+    }
+}
+
+/* Light theme overrides */
+body.light-theme {
+    --bd-card-bg: rgba(0, 0, 0, 0.04);
+    --bd-card-border: rgba(0, 0, 0, 0.12);
+    --bd-card-bg-hover: rgba(0, 0, 0, 0.06);
+    --bd-text-primary: rgba(0, 0, 0, 0.87);
+    --bd-text-secondary: rgba(0, 0, 0, 0.6);
+}
+
+/* ===================================
+   Base Card Styles
+   =================================== */
+.bd-card {
+    background: var(--bd-card-bg);
+    border: 1px solid var(--bd-card-border);
+    border-radius: var(--bd-border-radius);
+    padding: var(--bd-card-padding);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                background 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.bd-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    background: var(--bd-card-bg-hover);
+}
+
+.bd-card-value {
+    font-size: var(--bd-card-value-size);
+    font-weight: 700;
+    color: var(--bd-text-primary);
+    margin: 0;
+    line-height: 1.2;
+}
+
+.bd-card-label {
+    font-size: var(--bd-label-size);
+    font-weight: 500;
+    color: var(--bd-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 8px 0 0 0;
+}
+
+.bd-hero-number {
+    font-size: var(--bd-hero-size);
+    font-weight: 700;
+    color: var(--bd-text-primary);
+    line-height: 1;
+    letter-spacing: -1px;
+}
+
+/* ===================================
+   Grid Layouts
+   =================================== */
+.bd-grid-2col {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--bd-card-gap);
+}
+
+.bd-grid-3col {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--bd-card-gap);
+}
+
+.bd-feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+}
+
+.bd-fee-sections-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+}
+
+@media (max-width: 1024px) {
+    .bd-grid-3col {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .bd-grid-2col,
+    .bd-grid-3col {
+        grid-template-columns: 1fr;
+    }
+    
+    .bd-feature-grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    }
+    
+    .bd-fee-sections-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ===================================
+   Feature Badge Styles
+   =================================== */
+.bd-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--bd-card-bg);
+    border: 1px solid var(--bd-card-border);
+    border-radius: 8px;
+    font-size: 14px;
+    transition: all 0.2s ease;
+}
+
+.bd-badge:hover {
+    transform: translateY(-1px);
+    background: var(--bd-card-bg-hover);
+}
+
+.bd-badge-icon {
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+}
+
+.bd-badge.available {
+    border-color: var(--bd-status-success);
+}
+
+.bd-badge.available .bd-badge-icon {
+    color: var(--bd-status-success);
+}
+
+.bd-badge.unavailable {
+    border-color: var(--bd-status-error);
+    opacity: 0.6;
+}
+
+.bd-badge.unavailable .bd-badge-icon {
+    color: var(--bd-status-error);
+}
+
+.bd-badge.partial {
+    border-color: var(--bd-status-warning);
+}
+
+.bd-badge.partial .bd-badge-icon {
+    color: var(--bd-status-warning);
+}
+
+/* ===================================
+   Fee Styles
+   =================================== */
+.fee-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--bd-card-border);
+    font-size: 14px;
+}
+
+.fee-item:last-child {
+    border-bottom: none;
+}
+
+.fee-item span:first-child {
+    color: var(--bd-text-secondary);
+}
+
+.fee-item strong {
+    color: var(--bd-text-primary);
+    font-weight: 600;
+}
+
+.fee-comparison-item {
+    margin: 12px 0;
+}
+
+.fee-comparison-item span:first-child {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: var(--bd-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.fee-bar {
+    padding: 8px 16px;
+    border-radius: 4px;
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.fee-bar.low {
+    background: var(--bd-status-success);
+}
+
+.fee-bar.medium {
+    background: var(--bd-status-warning);
+}
+
+.fee-bar.high {
+    background: var(--bd-status-error);
+}
+
+/* ===================================
+   Chart Styles
+   =================================== */
+.bd-chart {
+    width: 100%;
+    height: auto;
+    max-height: 250px;
+}
+
+.bd-chart text {
+    font-size: 11px;
+    fill: var(--bd-text-secondary);
+}
+
+.bd-chart .chart-label {
+    font-size: 12px;
+    font-weight: 500;
+    fill: var(--bd-text-primary);
+}
+
+/* ===================================
+   Hero Scene Styles
+   =================================== */
+.hero-numbers-section {
+    margin-top: 24px;
+    text-align: center;
+}
+
+/* ===================================
+   Scene Section Spacing
+   =================================== */
+.scene-section {
+    padding: 40px 0;
+}
+
+.scene-title {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--bd-text-primary);
+    margin-bottom: 24px;
+}
+
+@media (max-width: 768px) {
+    .scene-section {
+        padding: 24px 0;
+    }
+    
+    .scene-title {
+        font-size: 24px;
+        margin-bottom: 16px;
+    }
+}
+
+/* ===================================
+   Utility Classes
+   =================================== */
+.bd-text-muted {
+    color: var(--bd-text-secondary);
+}
+
+.bd-text-accent {
+    color: var(--bd-status-success);
+}
+
+.bd-mb-1 {
+    margin-bottom: 8px;
+}
+
+.bd-mb-2 {
+    margin-bottom: 16px;
+}
+
+.bd-mb-3 {
+    margin-bottom: 24px;
+}
