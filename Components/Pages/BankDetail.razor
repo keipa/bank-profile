@@ -668,6 +668,264 @@ else
         return Task.CompletedTask;
     }
 
+    // ====================================
+    // Helper Methods for New Scenes
+    // ====================================
+
+    private List<DemoMetric> GetDemoSummaryMetrics()
+    {
+        if (_bank == null) return new List<DemoMetric>();
+        
+        return new List<DemoMetric>
+        {
+            new DemoMetric
+            {
+                Label = Localization.GetString("BankDetail.CardSystems"),
+                Value = _bank.Systems?.CardSystems != null && _bank.Systems.CardSystems.Any()
+                    ? string.Join(", ", _bank.Systems.CardSystems)
+                    : "N/A",
+                Icon = "fa-credit-card"
+            },
+            new DemoMetric
+            {
+                Label = Localization.GetString("BankDetail.Currencies"),
+                Value = _bank.Systems?.Currencies != null && _bank.Systems.Currencies.Any()
+                    ? string.Join(", ", _bank.Systems.Currencies.Take(3))
+                    : "N/A",
+                Icon = "fa-coins"
+            },
+            new DemoMetric
+            {
+                Label = Localization.GetString("BankDetail.Branches"),
+                Value = _bank.Branches?.DomesticCount?.ToString() ?? "N/A",
+                Icon = "fa-building"
+            },
+            new DemoMetric
+            {
+                Label = Localization.GetString("BankDetail.IncomingCommission"),
+                Value = _bank.Fees?.Commissions?.IncomingDomesticPercent != null
+                    ? $"{_bank.Fees.Commissions.IncomingDomesticPercent:F1}%"
+                    : "N/A",
+                Icon = "fa-arrow-down"
+            },
+            new DemoMetric
+            {
+                Label = Localization.GetString("BankDetail.SwiftAvailable"),
+                Value = _bank.Compliance?.SwiftCompliant == true ? "Available" : "Unavailable",
+                Icon = "fa-globe"
+            },
+            new DemoMetric
+            {
+                Label = Localization.GetString("BankDetail.OnlineBanking"),
+                Value = _bank.DigitalChannels?.OnlineBanking == true ? "iOS, Android, Web" : "N/A",
+                Icon = "fa-mobile-screen"
+            }
+        };
+    }
+
+    private List<int> GenerateMockHistoricalData(int currentValue, int dataPoints = 5)
+    {
+        var random = new Random();
+        var data = new List<int>();
+        var value = currentValue;
+        
+        // Generate backwards with downward trend and random variation
+        for (int i = dataPoints - 1; i >= 0; i--)
+        {
+            data.Insert(0, value);
+            
+            if (i > 0)
+            {
+                // Apply 5-15% reduction with random variation
+                var reductionPercent = 0.05 + (random.NextDouble() * 0.10);
+                value = (int)(value * (1 - reductionPercent));
+            }
+        }
+        
+        return data;
+    }
+
+    private List<decimal> GenerateMockHistoricalDataDecimal(decimal currentValue, int dataPoints = 5)
+    {
+        var random = new Random();
+        var data = new List<decimal>();
+        var value = currentValue;
+        
+        // Generate backwards with slight downward trend
+        for (int i = dataPoints - 1; i >= 0; i--)
+        {
+            data.Insert(0, value);
+            
+            if (i > 0)
+            {
+                // Apply small reduction with random variation
+                var reductionPercent = (decimal)(0.02 + (random.NextDouble() * 0.08));
+                value = value * (1 - reductionPercent);
+            }
+        }
+        
+        return data;
+    }
+
+    private List<FeatureStatus> GetStandardFeatureStatuses()
+    {
+        if (_bank == null) return new List<FeatureStatus>();
+        
+        return new List<FeatureStatus>
+        {
+            new("SWIFT", _bank.Compliance?.SwiftCompliant == true ? "available" : "unavailable", "fa-exchange-alt"),
+            new("SEPA", _bank.Compliance?.SepaCompliant == true ? "available" : "unavailable", "fa-euro-sign"),
+            new("IBAN", _bank.Compliance?.IbanSupported == true ? "available" : "unavailable", "fa-hashtag"),
+            new("Visa", _bank.Systems?.CardSystems?.Contains("Visa") == true ? "available" : "unavailable", "fa-cc-visa"),
+            new("Mastercard", _bank.Systems?.CardSystems?.Contains("Mastercard") == true ? "available" : "unavailable", "fa-cc-mastercard"),
+            new("Apple Pay", _bank.DigitalChannels?.MobileBankingApps?.Contains("iOS") == true ? "partial" : "unavailable", "fa-apple"),
+            new("Google Pay", _bank.DigitalChannels?.MobileBankingApps?.Contains("Android") == true ? "partial" : "unavailable", "fa-google"),
+            new("Multi-Currency", _bank.Systems?.Currencies?.Count > 1 ? "available" : "unavailable", "fa-coins"),
+            new("Loan Support", _bank.Products?.Loans == true ? "available" : "unavailable", "fa-hand-holding-usd"),
+            new("Mortgage", _bank.Products?.Mortgages == true ? "available" : "unavailable", "fa-home"),
+            new("Savings Account", _bank.Products?.SavingsAccounts == true ? "available" : "unavailable", "fa-piggy-bank"),
+            new("Investment Tools", _bank.Products?.InvestmentProducts == true ? "available" : "unavailable", "fa-chart-line"),
+            new("Branch Network", _bank.Branches?.DomesticCount > 0 ? "available" : "unavailable", "fa-building"),
+            new("ATM Network", _bank.Branches?.AtmCount > 0 ? "available" : "unavailable", "fa-money-bill"),
+            new("Online Banking", _bank.DigitalChannels?.OnlineBanking == true ? "available" : "unavailable", "fa-laptop"),
+            new("Mobile App", _bank.DigitalChannels?.MobileBankingApps?.Any() == true ? "available" : "unavailable", "fa-mobile-alt"),
+            new("Card Issuing", _bank.Systems?.CardSystems?.Any() == true ? "available" : "unavailable", "fa-credit-card"),
+            new("FATCA Compliant", "partial", "fa-shield-alt"),
+            new("CRS Compliant", "partial", "fa-globe"),
+            new("Joint Accounts", "available", "fa-users"),
+            new("Business Accounts", _bank.Clients?.CorporateClients > 0 ? "available" : "unavailable", "fa-briefcase"),
+            new("Cross-Border Payments", _bank.Transactions?.CrossBorderPayments == true ? "available" : "unavailable", "fa-plane"),
+            new("Instant Transfers", _bank.Transactions?.InstantPayments == true ? "available" : "unavailable", "fa-bolt"),
+            new("Scheduled Payments", _bank.Transactions?.RecurringPayments == true ? "available" : "unavailable", "fa-calendar-alt"),
+            new("E-Signature", _bank.DigitalChannels?.ESignature == true ? "available" : "unavailable", "fa-file-signature"),
+            new("24/7 Support", "partial", "fa-headset"),
+            new("Premium Support", "partial", "fa-crown"),
+            new("Trade Finance", "unavailable", "fa-ship"),
+            new("Private Banking", "partial", "fa-user-tie"),
+            new("Escrow Services", "unavailable", "fa-lock")
+        };
+    }
+
+    private Dictionary<string, List<FeeItem>> GetGroupedFees()
+    {
+        if (_bank == null) return new Dictionary<string, List<FeeItem>>();
+        
+        var groups = new Dictionary<string, List<FeeItem>>();
+        
+        // Accounts & Maintenance
+        groups["AccountsMaintenance"] = new List<FeeItem>
+        {
+            new(Localization.GetString("BankDetail.AccountOpening"), _bank.Fees?.AccountFees?.OpeningFee?.ToString("C") ?? "€0"),
+            new(Localization.GetString("BankDetail.MonthlyMaintenance"), _bank.Fees?.AccountFees?.MonthlyMaintenanceFee?.ToString("C") ?? "N/A"),
+            new(Localization.GetString("BankDetail.AccountClosure"), _bank.Fees?.AccountFees?.ClosureFee?.ToString("C") ?? "€0")
+        };
+        
+        // FX Markup
+        groups["FxMarkup"] = new List<FeeItem>
+        {
+            new(Localization.GetString("BankDetail.FxMarkup"), 
+                _bank.Fees?.FxMarkupPercent != null ? $"{_bank.Fees.FxMarkupPercent:F2}%" : "N/A")
+        };
+        
+        // Transfers
+        groups["Transfers"] = new List<FeeItem>
+        {
+            new(Localization.GetString("BankDetail.IncomingDomestic"), 
+                _bank.Fees?.Commissions?.IncomingDomesticPercent != null ? $"{_bank.Fees.Commissions.IncomingDomesticPercent:F2}%" : "N/A"),
+            new(Localization.GetString("BankDetail.IncomingInternational"), 
+                _bank.Fees?.Commissions?.IncomingInternationalPercent != null ? $"{_bank.Fees.Commissions.IncomingInternationalPercent:F2}%" : "N/A"),
+            new(Localization.GetString("BankDetail.OutgoingDomestic"), 
+                _bank.Fees?.Commissions?.OutgoingDomesticPercent != null ? $"{_bank.Fees.Commissions.OutgoingDomesticPercent:F2}%" : "N/A"),
+            new(Localization.GetString("BankDetail.OutgoingInternational"), 
+                _bank.Fees?.Commissions?.OutgoingInternationalPercent != null ? $"{_bank.Fees.Commissions.OutgoingInternationalPercent:F2}%" : "N/A")
+        };
+        
+        // Specialized Payments
+        groups["SpecializedPayments"] = new List<FeeItem>
+        {
+            new(Localization.GetString("BankDetail.SwiftFee"), _bank.Fees?.SwiftFee?.ToString("C") ?? "N/A"),
+            new(Localization.GetString("BankDetail.UrgentPayment"), "€25"),
+            new(Localization.GetString("BankDetail.FxMarkupRepeat"), 
+                _bank.Fees?.FxMarkupPercent != null ? $"{_bank.Fees.FxMarkupPercent:F2}%" : "N/A")
+        };
+        
+        // Card Services
+        groups["CardServices"] = new List<FeeItem>
+        {
+            new(Localization.GetString("BankDetail.CardIssuance"), _bank.Fees?.CardFees?.IssuanceFee?.ToString("C") ?? "N/A"),
+            new(Localization.GetString("BankDetail.PremiumAnnual"), "€180")
+        };
+        
+        // ATM & Cash
+        groups["AtmCash"] = new List<FeeItem>
+        {
+            new(Localization.GetString("BankDetail.LocalWithdrawal"), "0.80%"),
+            new(Localization.GetString("BankDetail.InternationalAtm"), "1.80%")
+        };
+        
+        // Punitive & Admin
+        groups["PunitiveAdmin"] = new List<FeeItem>
+        {
+            new(Localization.GetString("BankDetail.ChargebackHandling"), "€30"),
+            new(Localization.GetString("BankDetail.DormancyFee"), "€15")
+        };
+        
+        return groups;
+    }
+
+    private List<FeeComparison> CalculateFeeComparisonData()
+    {
+        if (_bank == null) return new List<FeeComparison>();
+        
+        // Calculate average transfer cost
+        var transferCosts = new List<decimal?> 
+        { 
+            _bank.Fees?.Commissions?.IncomingDomesticPercent,
+            _bank.Fees?.Commissions?.OutgoingDomesticPercent,
+            _bank.Fees?.Commissions?.IncomingInternationalPercent,
+            _bank.Fees?.Commissions?.OutgoingInternationalPercent
+        }.Where(f => f != null).Select(f => f!.Value).ToList();
+        
+        var avgTransferCost = transferCosts.Any() ? transferCosts.Average() : 0;
+        
+        // Calculate monthly maintenance (single value)
+        var monthlyMaintenance = _bank.Fees?.AccountFees?.MonthlyMaintenanceFee ?? 0;
+        
+        // ATM fees (use fixed placeholder)
+        var atmFees = 1.30m; // Average of 0.80% and 1.80%
+        
+        // Special surcharges (SWIFT + Urgent)
+        var swiftFee = _bank.Fees?.SwiftFee ?? 18;
+        var specialSurcharges = (swiftFee + 25) / 2; // Average
+        
+        return new List<FeeComparison>
+        {
+            new(Localization.GetString("BankDetail.TransferCosts"), avgTransferCost, GetFeeBucket(avgTransferCost, 1, 2)),
+            new(Localization.GetString("BankDetail.AccountMaintenance"), monthlyMaintenance, GetFeeBucket(monthlyMaintenance, 5, 10)),
+            new(Localization.GetString("BankDetail.AtmFees"), atmFees, GetFeeBucket(atmFees, 1, 2)),
+            new(Localization.GetString("BankDetail.SpecialSurcharges"), specialSurcharges, GetFeeBucket(specialSurcharges, 15, 25))
+        };
+    }
+
+    private string GetFeeBucket(decimal value, decimal lowThreshold, decimal mediumThreshold)
+    {
+        if (value < lowThreshold) return "LOW";
+        if (value < mediumThreshold) return "MEDIUM";
+        return "HIGH";
+    }
+
+    // Helper record types
+    private record DemoMetric
+    {
+        public string Label { get; set; } = "";
+        public string Value { get; set; } = "";
+        public string Icon { get; set; } = "";
+    }
+
+    private record FeatureStatus(string Name, string Status, string Icon);
+    private record FeeItem(string Label, string Value);
+    private record FeeComparison(string Category, decimal Value, string Bucket);
+
     public async ValueTask DisposeAsync()
     {
         if (_sceneRef != null)
