@@ -216,36 +216,50 @@ else
             }
         </section>
 
-        @* ─── Scene 4: Feature Matrix ─── *@
-        @if (_groupedMetrics != null && _groupedMetrics.TryGetValue(BankMetricsExtractorService.FeatureMatrixSectionKey, out var featureMatrixMetrics) && featureMatrixMetrics.Count > 0)
-        {
-            <section class="scene scene-feature-matrix" data-scene-title="@Localization.GetString("page.bankDetail.featureMatrix.sectionTitle")">
-                <div class="scene-inner">
-                    <div class="scene-section-header">
-                        <i class="fas fa-th scene-section-icon" aria-hidden="true"></i>
-                        <h2 class="scene-section-title">@Localization.GetString("page.bankDetail.featureMatrix.sectionTitle")</h2>
-                    </div>
-                    <FeatureMatrixSection Metrics="@featureMatrixMetrics"
-                                         BankCode="@BankCode"
-                                         AccentColor="@(_bank.Theme?.AccentColor ?? "#007AFF")" />
+        @* ─── Scene 4: Standardized Attributes (Updated Feature Matrix) ─── *@
+        <section class="scene scene-standardized-attributes" data-scene-title="@Localization.GetString("BankDetail.StandardizedAttributes")">
+            <div class="scene-inner">
+                <h2 class="scene-title">@Localization.GetString("BankDetail.StandardizedAttributes")</h2>
+                
+                <div class="bd-feature-grid">
+                    @foreach (var feature in _featureStatuses)
+                    {
+                        <div class="bd-badge @feature.Status">
+                            <span class="bd-badge-icon">
+                                @if (feature.Status == "available")
+                                {
+                                    <i class="fas fa-check"></i>
+                                }
+                                else if (feature.Status == "unavailable")
+                                {
+                                    <i class="fas fa-times"></i>
+                                }
+                                else
+                                {
+                                    <i class="fas fa-minus"></i>
+                                }
+                            </span>
+                            <span>@feature.Name</span>
+                        </div>
+                    }
                 </div>
+            </div>
 
-                @if (HasNextScene(3))
-                {
-                    <button type="button"
-                            class="scene-next-arrow"
-                            aria-label="Scroll to next section"
-                            @onclick="() => ScrollToNextScene(3)">
-                        <span class="scene-next-arrow-icon" aria-hidden="true">
-                            <i class="fas fa-chevron-down"></i>
-                            <i class="fas fa-chevron-down"></i>
-                        </span>
-                    </button>
-                }
-            </section>
-        }
+            @if (HasNextScene(3))
+            {
+                <button type="button"
+                        class="scene-next-arrow"
+                        aria-label="Scroll to next section"
+                        @onclick="() => ScrollToNextScene(3)">
+                    <span class="scene-next-arrow-icon" aria-hidden="true">
+                        <i class="fas fa-chevron-down"></i>
+                        <i class="fas fa-chevron-down"></i>
+                    </span>
+                </button>
+            }
+        </section>
 
-        @* ─── Scenes 3-6: Metric Sections ─── *@
+        @* ─── Scenes 5+: Metric Sections (Old tiles - keep for now) ─── *@
         @if (_groupedMetrics != null)
         {
             var metricGroups = _groupedMetrics
@@ -538,6 +552,7 @@ else
     private List<int> _clientGrowthData = new();
     private List<int> _branchHistoryData = new();
     private List<decimal> _ratingTrendData = new();
+    private List<FeatureStatus> _featureStatuses = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -559,6 +574,7 @@ else
             _clientGrowthData = GenerateMockHistoricalData(_bank.Clients?.TotalClients ?? 0, 5);
             _branchHistoryData = GenerateMockHistoricalData(_bank.Branches?.DomesticCount ?? 0, 5);
             _ratingTrendData = GenerateMockHistoricalDataDecimal(_bank.Ratings?.OverallRating ?? 0, 5);
+            _featureStatuses = GetStandardFeatureStatuses();
             _bankSerializedJson = JsonSerializer.Serialize(_bank, BankJsonSerializerOptions);
 
             // Set default language based on country if no preference exists
