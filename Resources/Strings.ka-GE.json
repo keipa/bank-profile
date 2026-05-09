@@ -198,6 +198,7 @@
   "page.bankDetail.visitWebsite": "ვებსაიტის ნახვა",
   "page.bankDetail.views": "ნახვები",
   "page.bankDetail.contactInfo": "საკონტაქტო ინფორმაცია",
+  "page.bankDetail.featureMatrix.sectionTitle": "ფუნქციების მატრიცა",
   "page.bankDetail.transactionRoutes.sectionTitle": "Transaction Destinations",
   "page.bankDetail.transactionRoutes.cardTitle": "Outgoing Transaction Routes",
   "page.bankDetail.transactionRoutes.openHint": "Open detailed roadmap",
