@@ -214,48 +214,34 @@ else
             }
         </section>
 
-        @* ─── Scene 4: Standardized Attributes (Updated Feature Matrix) ─── *@
-        <section class="scene scene-standardized-attributes" data-scene-title="@Localization.GetString("BankDetail.StandardizedAttributes")">
-            <div class="scene-inner">
-                <h2 class="scene-title">@Localization.GetString("BankDetail.StandardizedAttributes")</h2>
-                
-                <div class="bd-feature-grid">
-                    @foreach (var feature in _featureStatuses)
-                    {
-                        <div class="bd-badge @feature.Status">
-                            <span class="bd-badge-icon">
-                                @if (feature.Status == "available")
-                                {
-                                    <i class="fas fa-check"></i>
-                                }
-                                else if (feature.Status == "unavailable")
-                                {
-                                    <i class="fas fa-times"></i>
-                                }
-                                else
-                                {
-                                    <i class="fas fa-minus"></i>
-                                }
-                            </span>
-                            <span>@feature.Name</span>
-                        </div>
-                    }
+        @* ─── Scene 4: Feature Matrix ─── *@
+        @if (_groupedMetrics != null && _groupedMetrics.TryGetValue(BankMetricsExtractorService.FeatureMatrixSectionKey, out var featureMatrixMetrics) && featureMatrixMetrics.Count > 0)
+        {
+            <section class="scene scene-feature-matrix" data-scene-title="@Localization.GetString("page.bankDetail.featureMatrix.sectionTitle")">
+                <div class="scene-inner">
+                    <div class="scene-section-header">
+                        <i class="fas fa-th scene-section-icon" aria-hidden="true"></i>
+                        <h2 class="scene-section-title">@Localization.GetString("page.bankDetail.featureMatrix.sectionTitle")</h2>
+                    </div>
+                    <FeatureMatrixSection Metrics="@featureMatrixMetrics"
+                                         BankCode="@BankCode"
+                                         AccentColor="@(_bank.Theme?.AccentColor ?? "#007AFF")" />
                 </div>
-            </div>
 
-            @if (HasNextScene(3))
-            {
-                <button type="button"
-                        class="scene-next-arrow"
-                        aria-label="Scroll to next section"
-                        @onclick="() => ScrollToNextScene(3)">
-                    <span class="scene-next-arrow-icon" aria-hidden="true">
-                        <i class="fas fa-chevron-down"></i>
-                        <i class="fas fa-chevron-down"></i>
-                    </span>
-                </button>
-            }
-        </section>
+                @if (HasNextScene(3))
+                {
+                    <button type="button"
+                            class="scene-next-arrow"
+                            aria-label="Scroll to next section"
+                            @onclick="() => ScrollToNextScene(3)">
+                        <span class="scene-next-arrow-icon" aria-hidden="true">
+                            <i class="fas fa-chevron-down"></i>
+                            <i class="fas fa-chevron-down"></i>
+                        </span>
+                    </button>
+                }
+            </section>
+        }
 
         @* ─── Scene 5: Fee Breakdown ─── *@
         <section class="scene scene-fee-breakdown" data-scene-title="@Localization.GetString("BankDetail.FeeBreakdown")">
@@ -639,12 +625,12 @@ else
     {
         _sceneLabels = new List<string>
         {
-            _bank?.BankName ?? "Overview",            // Scene 0: Hero
-            Localization.GetString("BankDetail.DemoSummary"),      // Scene 1
-            Localization.GetString("BankDetail.DetailedAnalytics"), // Scene 2
-            Localization.GetString("BankDetail.StandardizedAttributes"), // Scene 3
-            Localization.GetString("BankDetail.FeeBreakdown"),      // Scene 4
-            "Charts & Analytics"                       // Scene 5 (keep existing)
+            _bank?.BankName ?? "Overview",                                  // Scene 0: Hero
+            Localization.GetString("BankDetail.DemoSummary"),               // Scene 1
+            Localization.GetString("BankDetail.DetailedAnalytics"),         // Scene 2
+            Localization.GetString("page.bankDetail.featureMatrix.sectionTitle"), // Scene 3 (reverted)
+            Localization.GetString("BankDetail.FeeBreakdown"),              // Scene 4
+            "Charts & Analytics"                                            // Scene 5 (keep existing)
         };
     }
 
