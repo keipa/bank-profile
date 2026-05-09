@@ -78,6 +78,12 @@ else
                     }
                 </header>
 
+                @* Hero Numbers Section *@
+                <div class="hero-numbers-section">
+                    <div class="bd-hero-number">@((_bank.Clients?.TotalClients ?? 0).ToString("N0"))</div>
+                    <div class="bd-card-label">@Localization.GetString("BankDetail.TotalClients")</div>
+                </div>
+
                 @* Card Designs Widget *@
                 @if (_cardDesigns?.Count > 0)
                 {
