@@ -259,7 +259,57 @@ else
             }
         </section>
 
-        @* ─── Scenes 5+: Metric Sections (Old tiles - keep for now) ─── *@
+        @* ─── Scene 5: Fee Breakdown ─── *@
+        <section class="scene scene-fee-breakdown" data-scene-title="@Localization.GetString("BankDetail.FeeBreakdown")">
+            <div class="scene-inner">
+                <h2 class="scene-title">@Localization.GetString("BankDetail.FeeBreakdown")</h2>
+                
+                <div class="bd-fee-sections-grid">
+                    @foreach (var group in _groupedFees)
+                    {
+                        <div class="bd-card">
+                            <h3 class="bd-card-label">@Localization.GetString($"BankDetail.{group.Key}")</h3>
+                            @foreach (var fee in group.Value)
+                            {
+                                <div class="fee-item">
+                                    <span>@fee.Label</span>
+                                    <strong>@fee.Value</strong>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+                
+                @* Fee Comparison Chart *@
+                <div class="bd-card bd-mb-3">
+                    <h3 class="bd-mb-2">@Localization.GetString("BankDetail.FeeComparison")</h3>
+                    @foreach (var comparison in _feeComparisons)
+                    {
+                        <div class="fee-comparison-item">
+                            <span>@comparison.Category</span>
+                            <div class="fee-bar @comparison.Bucket.ToLower()">
+                                <span>@comparison.Bucket</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            @if (HasNextScene(4))
+            {
+                <button type="button"
+                        class="scene-next-arrow"
+                        aria-label="Scroll to next section"
+                        @onclick="() => ScrollToNextScene(4)">
+                    <span class="scene-next-arrow-icon" aria-hidden="true">
+                        <i class="fas fa-chevron-down"></i>
+                        <i class="fas fa-chevron-down"></i>
+                    </span>
+                </button>
+            }
+        </section>
+
+        @* ─── Scenes 6+: Metric Sections (Old tiles - keep for now) ─── *@
         @if (_groupedMetrics != null)
         {
             var metricGroups = _groupedMetrics
@@ -553,6 +603,8 @@ else
     private List<int> _branchHistoryData = new();
     private List<decimal> _ratingTrendData = new();
     private List<FeatureStatus> _featureStatuses = new();
+    private Dictionary<string, List<FeeItem>> _groupedFees = new();
+    private List<FeeComparison> _feeComparisons = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -575,6 +627,8 @@ else
             _branchHistoryData = GenerateMockHistoricalData(_bank.Branches?.DomesticCount ?? 0, 5);
             _ratingTrendData = GenerateMockHistoricalDataDecimal(_bank.Ratings?.OverallRating ?? 0, 5);
             _featureStatuses = GetStandardFeatureStatuses();
+            _groupedFees = GetGroupedFees();
+            _feeComparisons = CalculateFeeComparisonData();
             _bankSerializedJson = JsonSerializer.Serialize(_bank, BankJsonSerializerOptions);
 
             // Set default language based on country if no preference exists
