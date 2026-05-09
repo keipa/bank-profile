@@ -639,15 +639,15 @@ else
 
     private void BuildSceneLabels()
     {
-        _sceneLabels = new List<string> { _bank?.BankName ?? "Overview" };
-        if (_groupedMetrics != null)
+        _sceneLabels = new List<string>
         {
-            foreach (var group in _groupedMetrics.Where(g => g.Key != BankMetricsExtractorService.OverviewRatingsSectionKey))
-            {
-                _sceneLabels.Add(GetLocalizedSectionTitle(group.Key));
-            }
-        }
-        _sceneLabels.Add("Charts & Analytics");
+            _bank?.BankName ?? "Overview",            // Scene 0: Hero
+            Localization.GetString("BankDetail.DemoSummary"),      // Scene 1
+            Localization.GetString("BankDetail.DetailedAnalytics"), // Scene 2
+            Localization.GetString("BankDetail.StandardizedAttributes"), // Scene 3
+            Localization.GetString("BankDetail.FeeBreakdown"),      // Scene 4
+            "Charts & Analytics"                       // Scene 5 (keep existing)
+        };
     }
 
     private async Task SetDefaultLanguageIfNeededAsync()
