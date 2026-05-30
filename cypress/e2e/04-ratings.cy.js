@@ -168,11 +168,15 @@ describe('Ratings Page E2E Tests', { testIsolation: false }, () => {
 
   describe('Performance', () => {
     it('should load within acceptable time', () => {
-      cy.window().then((win) => {
-        const navEntry = win.performance.getEntriesByType('navigation')[0];
-        const loadTime = navEntry
-          ? navEntry.domComplete - navEntry.startTime
-          : win.performance.timing.loadEventEnd - win.performance.timing.navigationStart;
+      const start = Date.now();
+      cy.visit('/');
+      cy.waitForBlazor();
+      cy.get('a[href*="ratings"]').first().click({ force: true });
+      cy.waitForBlazor();
+      cy.location('pathname').should('eq', '/ratings');
+      cy.get('table[aria-label="Bank ratings comparison table"]').should('be.visible');
+      cy.then(() => {
+        const loadTime = Date.now() - start;
         expect(loadTime).to.be.lessThan(5000);
       });
     });
