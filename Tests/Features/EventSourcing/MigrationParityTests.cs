@@ -174,7 +174,10 @@ public class MigrationParityTests
         || (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(List<>) && t.GetGenericArguments()[0] == typeof(string));
 
     private static bool IsNavigable(Type t) =>
-        t.IsClass && t != typeof(string) && !t.IsGenericType && t.Namespace?.StartsWith("BankProfiles.Web.Models") == true;
+        t.IsClass
+        && t != typeof(string)
+        && !t.IsGenericType
+        && t.Namespace?.StartsWith("BankProfiles.Web.Domain.BankProfiles", StringComparison.Ordinal) == true;
 
     private static bool IsListOfComplex(Type t) =>
         t.IsGenericType && t.GetGenericTypeDefinition() == typeof(List<>) && t.GetGenericArguments()[0] != typeof(string) && t.GetGenericArguments()[0].IsClass;

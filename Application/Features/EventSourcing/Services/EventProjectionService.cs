@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using BankProfiles.Web.Application.Interfaces.Services.EventSourcing;
+using BankProfiles.Web.Domain.Common;
 using BankProfiles.Web.Domain.BankProfiles;
 using BankProfiles.Web.Infrastructure.Persistence.DbContext;
 using BankProfiles.Web.Infrastructure.Persistence.Entities;
@@ -72,6 +73,8 @@ public class EventProjectionService : IEventProjectionService
                     kvp.Key, kvp.Value.BankCode);
             }
         }
+
+        ApplyBrandingPlaceholders(profile);
 
         return profile;
     }
@@ -191,6 +194,36 @@ public class EventProjectionService : IEventProjectionService
           },
           DigitalChannels = new DigitalChannels()
        };
+
+    private static void ApplyBrandingPlaceholders(BankProfile profile)
+    {
+        if (!ValidationHelper.IsValidBankCode(profile.BankId))
+           return;
+
+        var bankAssetStem = profile.BankId.StartsWith("bank-", StringComparison.OrdinalIgnoreCase)
+           ? profile.BankId["bank-".Length..]
+           : profile.BankId;
+
+        profile.Overview ??= new BankOverview();
+
+        if (string.IsNullOrWhiteSpace(profile.Overview.LogoUrl))
+        {
+           var logoPlaceholder = $"/images/banks/{bankAssetStem}-logo.png";
+           if (ValidationHelper.IsValidBankAssetPath(logoPlaceholder))
+           {
+               profile.Overview.LogoUrl = logoPlaceholder;
+           }
+        }
+
+        if (string.IsNullOrWhiteSpace(profile.Overview.IconUrl))
+        {
+           var iconPlaceholder = $"/images/banks/{bankAssetStem}-icon.svg";
+           if (ValidationHelper.IsValidBankAssetPath(iconPlaceholder))
+           {
+               profile.Overview.IconUrl = iconPlaceholder;
+           }
+        }
+    }
 
     /// <summary>
     /// Builds a static cache of all navigable property paths for BankProfile.
