@@ -1,7 +1,9 @@
 @inherits LayoutComponentBase
 @implements IAsyncDisposable
+@using BankProfiles.Web.Application.Interfaces.Services.Localization
 @inject IJSRuntime JS
 @inject ILogger<MainLayout> Logger
+@inject ILocalizationService Localization
 
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
@@ -31,6 +33,14 @@
 
     <footer class="footer mt-5 py-3" role="contentinfo">
         <div class="container text-center footer-content">
+            <nav class="footer-intro-links" aria-label="Secondary navigation">
+                <NavLink class="footer-link" href="banks">@Localization.GetString("nav.banks")</NavLink>
+                <NavLink class="footer-link" href="ratings">@Localization.GetString("nav.ratings")</NavLink>
+                <NavLink class="footer-link" href="contacts">@Localization.GetString("nav.contacts")</NavLink>
+                <NavLink class="footer-link" href="about">@Localization.GetString("nav.about")</NavLink>
+                <NavLink class="footer-link" href="feedback">@Localization.GetString("nav.feedback")</NavLink>
+                <NavLink class="footer-link" href="metric-suggestions">@Localization.GetString("nav.metricSuggestions")</NavLink>
+            </nav>
             <p class="mb-0">&copy; 2026 Bank Profiles. All rights reserved. | Data for informational purposes only.</p>
         </div>
     </footer>
