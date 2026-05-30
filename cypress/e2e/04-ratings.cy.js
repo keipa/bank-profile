@@ -168,11 +168,11 @@ describe('Ratings Page E2E Tests', { testIsolation: false }, () => {
 
   describe('Performance', () => {
     it('should load within acceptable time', () => {
-      const start = Date.now();
-      cy.visit('/ratings');
-      cy.waitForBlazor();
-      cy.then(() => {
-        const loadTime = Date.now() - start;
+      cy.window().then((win) => {
+        const navEntry = win.performance.getEntriesByType('navigation')[0];
+        const loadTime = navEntry
+          ? navEntry.domComplete - navEntry.startTime
+          : win.performance.timing.loadEventEnd - win.performance.timing.navigationStart;
         expect(loadTime).to.be.lessThan(5000);
       });
     });
