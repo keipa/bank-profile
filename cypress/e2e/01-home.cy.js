@@ -17,13 +17,25 @@ describe('Home Page E2E Tests', () => {
       cy.get('.navbar-brand').should('contain', 'Bank Profiles');
     });
 
-    it('should have all navigation links', () => {
-      cy.get('nav').within(() => {
+    it('should keep navbar minimal and expose secondary links in footer', () => {
+      cy.get('header nav[aria-label="Main navigation"]').within(() => {
         cy.contains('Home').should('exist');
-        cy.contains('Banks').should('exist');
-        cy.contains('Ratings').should('exist');
-        cy.contains('Contacts').should('exist');
-        cy.contains('About').should('exist');
+        cy.contains('Submit Bank').should('exist');
+        cy.contains('Banks').should('not.exist');
+        cy.contains('Ratings').should('not.exist');
+        cy.contains('Contacts').should('not.exist');
+        cy.contains('About').should('not.exist');
+        cy.contains('Feedback').should('not.exist');
+        cy.contains('Metric Suggestions').should('not.exist');
+      });
+
+      cy.get('footer').within(() => {
+        cy.contains('a', 'Banks').should('exist');
+        cy.contains('a', 'Ratings').should('exist');
+        cy.contains('a', 'Contacts').should('exist');
+        cy.contains('a', 'About').should('exist');
+        cy.contains('a', 'Feedback').should('exist');
+        cy.contains('a', 'Metric Suggestions').should('exist');
       });
     });
 

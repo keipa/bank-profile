@@ -7,36 +7,36 @@ describe('Navigation and Global Features E2E Tests', () => {
       cy.waitForBlazor();
     });
 
-    it('should have all main navigation links', () => {
-      cy.get('nav').within(() => {
+    it('should keep only core links in main navigation', () => {
+      cy.get('header nav[aria-label="Main navigation"]').within(() => {
         cy.contains('Home').should('exist');
-        cy.contains('Banks').should('exist');
-        cy.contains('Ratings').should('exist');
-        cy.contains('Contacts').should('exist');
-        cy.contains('About').should('exist');
+        cy.contains('Submit Bank').should('exist');
+        cy.contains('Banks').should('not.exist');
+        cy.contains('Ratings').should('not.exist');
+        cy.contains('Contacts').should('not.exist');
+        cy.contains('About').should('not.exist');
+        cy.contains('Feedback').should('not.exist');
+        cy.contains('Metric Suggestions').should('not.exist');
       });
     });
 
-    it('should navigate to all pages from navbar', () => {
+    it('should navigate to core pages from navbar', () => {
       const pages = [
-        { text: 'Banks', url: '/banks' },
-        { text: 'Ratings', url: '/ratings' },
-        { text: 'Contacts', url: '/contacts' },
-        { text: 'About', url: '/about' },
+        { text: 'Submit Bank', url: '/submit-bank' },
         { text: 'Home', url: '/' }
       ];
 
       pages.forEach((page) => {
-        cy.contains('nav a', page.text).click();
+        cy.contains('header nav a', page.text).click();
         cy.waitForBlazor();
         cy.url().should('include', page.url);
       });
     });
 
     it('should highlight active navigation item', () => {
-      cy.visit('/banks');
+      cy.visit('/submit-bank');
       cy.waitForBlazor();
-      cy.get('nav a[href="/banks"]').should('have.class', /(active|selected)/i);
+      cy.get('header nav a[href="/submit-bank"]').should('have.class', /(active|selected)/i);
     });
 
     it('should have working brand logo link', () => {
@@ -67,9 +67,9 @@ describe('Navigation and Global Features E2E Tests', () => {
 
     it('should navigate from mobile menu', () => {
       cy.get('.navbar-toggler').click();
-      cy.contains('a', 'Banks').click();
+      cy.contains('header nav a', 'Submit Bank').click();
       cy.waitForBlazor();
-      cy.url().should('include', '/banks');
+      cy.url().should('include', '/submit-bank');
     });
   });
 
@@ -190,11 +190,33 @@ describe('Navigation and Global Features E2E Tests', () => {
       cy.get('footer').should('contain.text', 'Bank');
     });
 
-    it('should have footer links if present', () => {
-      cy.get('footer a').then(($links) => {
-        if ($links.length > 0) {
-          cy.wrap($links).should('have.attr', 'href');
-        }
+    it('should list secondary links in footer', () => {
+      cy.get('footer').within(() => {
+        cy.contains('a', 'Banks').should('exist');
+        cy.contains('a', 'Ratings').should('exist');
+        cy.contains('a', 'Contacts').should('exist');
+        cy.contains('a', 'About').should('exist');
+        cy.contains('a', 'Feedback').should('exist');
+        cy.contains('a', 'Metric Suggestions').should('exist');
+      });
+    });
+
+    it('should navigate to secondary pages from footer links', () => {
+      const pages = [
+        { text: 'Banks', url: '/banks' },
+        { text: 'Ratings', url: '/ratings' },
+        { text: 'Contacts', url: '/contacts' },
+        { text: 'About', url: '/about' },
+        { text: 'Feedback', url: '/feedback' },
+        { text: 'Metric Suggestions', url: '/metric-suggestions' }
+      ];
+
+      pages.forEach((page) => {
+        cy.visit('/');
+        cy.waitForBlazor();
+        cy.get('footer').contains('a', page.text).click();
+        cy.waitForBlazor();
+        cy.url().should('include', page.url);
       });
     });
   });
