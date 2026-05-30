@@ -12,14 +12,9 @@ Cypress.Commands.add('waitForBlazor', () => {
         const checkBlazor = setInterval(() => {
           if (win.Blazor) {
             clearInterval(checkBlazor);
-            clearTimeout(timeout);
             resolve();
           }
         }, 100);
-        const timeout = setTimeout(() => {
-          clearInterval(checkBlazor);
-          resolve();
-        }, 5000);
       }
     });
   });
