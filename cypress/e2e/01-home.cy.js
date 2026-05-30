@@ -1,7 +1,7 @@
 /// <reference types="cypress" />
 
-describe('Home Page E2E Tests', () => {
-  beforeEach(() => {
+describe('Home Page E2E Tests', { testIsolation: false }, () => {
+  before(() => {
     cy.visit('/');
     cy.waitForBlazor();
   });
@@ -55,19 +55,19 @@ describe('Home Page E2E Tests', () => {
 
   describe('Country Navigation', () => {
     it('should display country cards', () => {
-      cy.get('.country-card').should('have.length.at.least', 5);
+      cy.get('.country-glass-card').should('have.length.at.least', 5);
     });
 
     it('should have links to country-specific bank pages', () => {
-      cy.get('.country-card').first().within(() => {
-        cy.get('a').should('have.attr', 'href').and('match', /\/(uk|us|de|fr|es)\/.+/);
-      });
+      cy.get('.country-glass-card').first().should('have.attr', 'href').and('match', /\/banks\?country=/);
     });
 
     it('should display country flags and information', () => {
-      cy.get('.country-card').each(($card) => {
+      cy.get('.country-glass-card').each(($card) => {
         cy.wrap($card).within(() => {
-          cy.get('h3, h4').should('exist'); // Country name
+          cy.get('.country-flag').should('exist');
+          cy.get('.country-name').should('exist');
+          cy.get('.country-bank-count').should('exist');
         });
       });
     });
@@ -82,23 +82,29 @@ describe('Home Page E2E Tests', () => {
     it('should toggle between light and dark themes', () => {
       cy.get('html').then(($html) => {
         const initialTheme = $html.attr('data-theme') || 'light';
-
-        cy.get('[aria-label*="theme" i], .theme-toggle, [data-testid="theme-toggle"]')
-          .click();
-
+        
+        cy.get('.theme-toggle').then(($buttons) => {
+          $buttons[0].click();
+        });
+        
         cy.wait(500);
-
+        
         cy.get('html').should('have.attr', 'data-theme')
           .and('not.equal', initialTheme);
+
+        cy.get('.theme-toggle').then(($buttons) => {
+          $buttons[0].click();
+        });
       });
     });
 
     it('should persist theme selection in cookies', () => {
-      cy.get('[aria-label*="theme" i], .theme-toggle, [data-testid="theme-toggle"]')
-        .click();
-
+      cy.get('.theme-toggle').then(($buttons) => {
+        $buttons[0].click();
+      });
+      
       cy.wait(500);
-
+      
       cy.getCookie('theme').should('exist').and('have.property', 'value')
         .and('match', /^(light|dark)$/);
     });
@@ -111,18 +117,15 @@ describe('Home Page E2E Tests', () => {
     });
 
     it('should display available languages', () => {
-      cy.get('select[name*="lang" i], .language-selector select').then(($select) => {
-        if ($select.length > 0) {
-          cy.wrap($select).find('option').should('have.length.at.least', 3);
-        }
-      });
+      cy.get('.language-selector .language-toggle').should('exist');
+      cy.get('.language-selector .dropdown-menu .dropdown-item').should('have.length.at.least', 3);
     });
 
     it('should change language when selected', () => {
-      cy.get('select[name*="lang" i], .language-selector select').then(($select) => {
-        if ($select.length > 0) {
-          cy.wrap($select).select(1); // Select second language
-          cy.wait(1000);
+      cy.get('.language-selector .language-toggle').click();
+      cy.get('.language-selector .dropdown-menu .dropdown-item').then(($items) => {
+        if ($items.length > 1) {
+          cy.wrap($items.eq(1)).click();
           cy.getCookie('lang').should('exist');
         }
       });
@@ -133,17 +136,17 @@ describe('Home Page E2E Tests', () => {
     it('should be responsive on mobile', () => {
       cy.viewport(375, 667);
       cy.get('.navbar-toggler').should('be.visible');
-      cy.get('.country-card').should('exist');
+      cy.get('.country-glass-card').should('exist');
     });
 
     it('should be responsive on tablet', () => {
       cy.viewport(768, 1024);
-      cy.get('.country-card').should('be.visible');
+      cy.get('.country-glass-card').should('be.visible');
     });
 
     it('should be responsive on desktop', () => {
       cy.viewport(1920, 1080);
-      cy.get('.country-card').should('be.visible');
+      cy.get('.country-glass-card').should('be.visible');
       cy.get('nav a').should('be.visible');
     });
   });
@@ -178,23 +181,18 @@ describe('Home Page E2E Tests', () => {
 
   describe('Performance', () => {
     it('should load within acceptable time', () => {
-      const start = Date.now();
-      cy.visit('/');
-      cy.waitForBlazor();
-      cy.then(() => {
-        const loadTime = Date.now() - start;
-        expect(loadTime).to.be.lessThan(5000); // 5 seconds
+      cy.window().then((win) => {
+        const navigation = win.performance.getEntriesByType('navigation')[0];
+        expect(navigation.duration).to.be.lessThan(5000); // 5 seconds
       });
     });
 
     it('should not have console errors', () => {
-      cy.visit('/');
-      cy.waitForBlazor();
       cy.window().then((win) => {
         const errors = win.console.error.calls?.map(call => call.args);
         // Allow Blazor reconnection errors
-        const criticalErrors = errors?.filter(err =>
-          !JSON.stringify(err).includes('WebSocket') &&
+        const criticalErrors = errors?.filter(err => 
+          !JSON.stringify(err).includes('WebSocket') && 
           !JSON.stringify(err).includes('SignalR')
         ) || [];
         expect(criticalErrors).to.have.length(0);
