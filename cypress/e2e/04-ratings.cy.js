@@ -16,7 +16,15 @@ describe('Ratings Page E2E Tests', { testIsolation: false }, () => {
 
   before(() => {
     cy.wait(5000);
-    cy.visit('/ratings');
+    cy.visit('/');
+    cy.waitForBlazor();
+    cy.get('body').then(($body) => {
+      if ($body.find('a[href$="/ratings"], a[href="/ratings"]').length > 0) {
+        cy.get('a[href$="/ratings"], a[href="/ratings"]').first().click();
+      } else {
+        cy.visit('/ratings');
+      }
+    });
     cy.waitForBlazor();
   });
 

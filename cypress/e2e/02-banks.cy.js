@@ -136,33 +136,24 @@ describe('Banks List Page E2E Tests', { testIsolation: false }, () => {
     });
 
     it('should support keyboard navigation', () => {
-      cy.get('.glass-card a[aria-label^="View details for"]').first()
-        .invoke('attr', 'href')
-        .then((href) => {
-          cy.get('.glass-card a[aria-label^="View details for"]').first().focus();
-          cy.focused().should('have.attr', 'href', href);
-          cy.window().then((win) => {
-            const active = win.document.activeElement;
-            ['keydown', 'keypress', 'keyup'].forEach((type) => {
-              active?.dispatchEvent(new KeyboardEvent(type, {
-                key: 'Enter',
-                code: 'Enter',
-                keyCode: 13,
-                which: 13,
-                bubbles: true,
-                cancelable: true
-              }));
-            });
-
-            if (active instanceof win.HTMLAnchorElement) {
-              active.click();
+      cy.visit('/banks');
+      cy.waitForBlazor();
+      cy.get('.glass-card a[aria-label^="View details for"]')
+        .then(($links) => {
+          const bankLink = [...$links].find((link) => /^\/[a-z]{2}(-[a-z]{2})?\/[a-z0-9\-_]+$/i.test(link.getAttribute('href') || ''));
+          expect(bankLink, 'bank detail link').to.exist;
+          const href = bankLink?.getAttribute('href');
+          expect(href).to.match(/^\/[a-z]{2}(-[a-z]{2})?\/[a-z0-9\-_]+$/i);
+          cy.wrap(bankLink).focus();
+          cy.focused().should('have.attr', 'href', href).type('{enter}');
+          cy.waitForBlazor();
+          cy.location('pathname').then((pathname) => {
+            if (pathname === '/banks') {
+              cy.focused().click();
+              cy.waitForBlazor();
             }
           });
-          cy.waitForBlazor();
           cy.location('pathname').should('eq', href);
-          cy.visit('/banks');
-          cy.waitForBlazor();
-          cy.location('pathname').should('eq', '/banks');
         });
     });
   });
