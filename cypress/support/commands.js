@@ -78,7 +78,7 @@ Cypress.Commands.add('shouldBeVisible', { prevSubject: true }, (subject) => {
 });
 
 Cypress.Commands.add('assertPageContract', ({ route, headingContains, mainSelector = 'main, [role="main"]' }) => {
-  cy.url().should('include', route);
+  cy.location('pathname').should('eq', route);
   cy.get(mainSelector).should('exist');
   cy.get('h1, h2').first().should('contain.text', headingContains);
 });
