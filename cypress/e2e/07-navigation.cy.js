@@ -20,6 +20,17 @@ describe('Navigation and Global Features E2E Tests', () => {
       });
     });
 
+    it('should preserve admin bank submissions link behavior in development', () => {
+      cy.get('header nav[aria-label="Main navigation"]').then(($nav) => {
+        const hasAdmin = $nav.text().includes('Bank Submissions');
+        if (hasAdmin) {
+          cy.contains('header nav a', 'Bank Submissions')
+            .should('have.attr', 'href')
+            .and('include', '/admin/bank-submissions');
+        }
+      });
+    });
+
     it('should navigate to core pages from navbar', () => {
       const pages = [
         { text: 'Submit Bank', url: '/submit-bank' },
