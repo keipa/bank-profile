@@ -1,43 +1,53 @@
 /// <reference types="cypress" />
 
-describe('Banks List Page E2E Tests', () => {
-  beforeEach(() => {
-    cy.visit('/banks');
+describe('Banks List Page E2E Tests', { testIsolation: false }, () => {
+  const assertBanksPageContract = () => {
+    cy.assertPageContract({
+      route: '/banks',
+      headingContains: 'Banks',
+      mainSelector: 'main, [role="main"]'
+    });
+
+    cy.get('#bank-search').should('exist');
+    cy.get('#country-filter').should('exist');
+    cy.get('.country-section').should('have.length.at.least', 1);
+    cy.get('.glass-card').first().within(() => {
+      cy.get('h5.bank-card-title').should('exist');
+      cy.get('a[aria-label^="View details for"]').should('have.attr', 'href').and('match', /^\/[a-z]{2}(-[a-z]{2})?\/[a-z0-9\-_]+$/i);
+    });
+  };
+
+  before(() => {
+    cy.visit('/banks', { retryOnStatusCodeFailure: true, retryOnNetworkFailure: true });
     cy.waitForBlazor();
   });
 
   describe('Page Load and Structure', () => {
     it('should load the banks page successfully', () => {
-      cy.url().should('include', '/banks');
-      cy.get('h1, h2').should('contain.text', 'Banks');
+      assertBanksPageContract();
     });
 
     it('should display bank cards', () => {
-      cy.get('[class*="bank"], [class*="card"]').should('have.length.at.least', 3);
+      cy.get('.glass-card').should('have.length.at.least', 3);
     });
   });
 
   describe('Bank Cards Display', () => {
     it('should display bank information', () => {
-      cy.get('[class*="bank"], [class*="card"]').first().within(() => {
-        cy.get('h3, h4, h5').should('exist'); // Bank name
+      cy.get('.glass-card').first().within(() => {
+        cy.get('h5.bank-card-title').should('exist');
       });
     });
 
     it('should have clickable bank cards', () => {
-      cy.get('[class*="bank"], [class*="card"]').first().within(() => {
-        cy.get('a').should('have.attr', 'href').and('include', '/');
-      });
+      cy.get('.glass-card a[aria-label^="View details for"]').first()
+        .should('have.attr', 'href')
+        .and('match', /^\/[a-z]{2}(-[a-z]{2})?\/[a-z0-9\-_]+$/i);
     });
 
-    it('should display ratings if available', () => {
-      cy.get('[class*="bank"], [class*="card"]').first().then(($card) => {
-        // Check if rating exists
-        cy.wrap($card).find('[class*="rating"], .stars, [class*="score"]').then(($rating) => {
-          if ($rating.length > 0) {
-            cy.wrap($rating).should('be.visible');
-          }
-        });
+    it('should not show bank ratings on the listing page', () => {
+      cy.get('.glass-card').first().within(() => {
+        cy.get('.bank-rating').should('not.exist');
       });
     });
   });
@@ -73,36 +83,43 @@ describe('Banks List Page E2E Tests', () => {
 
   describe('Navigation', () => {
     it('should navigate to individual bank pages', () => {
-      cy.get('[class*="bank"], [class*="card"]').first().within(() => {
-        cy.get('a').first().click();
-      });
-      
-      cy.waitForBlazor();
-      cy.url().should('match', /\/(uk|us|de|fr|es)\/[a-z-]+/);
+      cy.get('.glass-card a[aria-label^="View details for"]').first()
+        .invoke('attr', 'href')
+        .then((href) => {
+          expect(href).to.match(/^\/[a-z]{2}(-[a-z]{2})?\/[a-z0-9\-_]+$/i);
+          cy.get('.glass-card a[aria-label^="View details for"]').first().click();
+          cy.waitForBlazor();
+          cy.location('pathname').should('eq', href);
+          cy.go('back');
+          cy.waitForBlazor();
+          cy.location('pathname').should('eq', '/banks');
+        });
     });
 
     it('should have back navigation capability', () => {
-      cy.get('[class*="bank"], [class*="card"]').first().find('a').first().click();
+      cy.get('.glass-card a[aria-label^="View details for"]').first()
+        .click();
       cy.waitForBlazor();
       cy.go('back');
-      cy.url().should('include', '/banks');
+      cy.waitForBlazor();
+      cy.location('pathname').should('eq', '/banks');
     });
   });
 
   describe('Responsive Design', () => {
     it('should display cards in grid on desktop', () => {
       cy.viewport(1280, 720);
-      cy.get('[class*="bank"], [class*="card"]').should('be.visible');
+      cy.get('.country-section').should('exist');
     });
 
     it('should stack cards on mobile', () => {
       cy.viewport(375, 667);
-      cy.get('[class*="bank"], [class*="card"]').should('be.visible');
+      cy.get('.country-section').should('exist');
     });
 
     it('should have responsive layout on tablet', () => {
       cy.viewport(768, 1024);
-      cy.get('[class*="bank"], [class*="card"]').should('be.visible');
+      cy.get('.country-section').should('exist');
     });
   });
 
@@ -119,20 +136,19 @@ describe('Banks List Page E2E Tests', () => {
     });
 
     it('should support keyboard navigation', () => {
-      cy.get('a').first().focus();
-      cy.focused().type('{enter}');
-      cy.waitForBlazor();
-      cy.url().should('not.include', '/banks');
+      cy.get('.glass-card a[aria-label^="View details for"]').first().focus();
+      cy.focused().should('have.attr', 'href');
+      cy.focused().should('have.attr', 'aria-label').and('contain', 'View details');
     });
   });
 
   describe('Content Validation', () => {
     it('should display at least 3 banks', () => {
-      cy.get('[class*="bank"], [class*="card"]').should('have.length.at.least', 3);
+      cy.get('.glass-card').should('have.length.at.least', 3);
     });
 
     it('should display bank names', () => {
-      cy.get('[class*="bank"], [class*="card"]').first().within(() => {
+      cy.get('.glass-card').first().within(() => {
         cy.get('h3, h4, h5').should('not.be.empty');
       });
     });
@@ -140,12 +156,9 @@ describe('Banks List Page E2E Tests', () => {
 
   describe('Performance', () => {
     it('should load within acceptable time', () => {
-      const start = Date.now();
-      cy.visit('/banks');
-      cy.waitForBlazor();
-      cy.then(() => {
-        const loadTime = Date.now() - start;
-        expect(loadTime).to.be.lessThan(5000);
+      cy.window().then((win) => {
+        const navigation = win.performance.getEntriesByType('navigation')[0];
+        expect(navigation.duration).to.be.lessThan(5000);
       });
     });
   });

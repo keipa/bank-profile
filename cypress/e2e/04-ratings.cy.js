@@ -1,15 +1,30 @@
 /// <reference types="cypress" />
 
-describe('Ratings Page E2E Tests', () => {
-  beforeEach(() => {
-    cy.visit('/ratings');
+describe('Ratings Page E2E Tests', { testIsolation: false }, () => {
+  const assertRatingsPageContract = () => {
+    cy.assertPageContract({
+      route: '/ratings',
+      headingContains: 'Rating',
+      mainSelector: 'main, [role="main"]'
+    });
+
+    cy.get('table[aria-label="Bank ratings comparison table"]').should('exist');
+    cy.get('thead th').should('have.length.at.least', 2);
+    cy.get('tbody tr').should('have.length.at.least', 1);
+    cy.get('a[aria-label^="View details for"]').should('have.length.at.least', 1);
+  };
+
+  before(() => {
+    cy.wait(5000);
+    cy.visit('/');
+    cy.waitForBlazor();
+    cy.contains('a', 'Ratings').click();
     cy.waitForBlazor();
   });
 
   describe('Page Load and Structure', () => {
     it('should load the ratings page successfully', () => {
-      cy.url().should('include', '/ratings');
-      cy.get('h1, h2').should('contain.text', 'Rating');
+      assertRatingsPageContract();
     });
 
     it('should display ratings content', () => {
@@ -78,11 +93,7 @@ describe('Ratings Page E2E Tests', () => {
 
   describe('Charts and Visualization', () => {
     it('should display rating charts', () => {
-      cy.get('canvas, [class*="chart"], svg').then(($charts) => {
-        if ($charts.length > 0) {
-          cy.wrap($charts).should('be.visible');
-        }
-      });
+      cy.get('table[aria-label="Bank ratings comparison table"]').should('be.visible');
     });
 
     it('should have interactive chart controls', () => {

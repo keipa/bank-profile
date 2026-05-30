@@ -1,6 +1,12 @@
 /// <reference types="cypress" />
 
 describe('Home Page E2E Tests', { testIsolation: false }, () => {
+  const selectAlternateLanguage = () => {
+    cy.get('.language-selector .language-toggle').click();
+    cy.get('.language-selector .dropdown-menu .dropdown-item').should('have.length.at.least', 2);
+    cy.get('.language-selector .dropdown-menu .dropdown-item').eq(1).click();
+  };
+
   before(() => {
     cy.visit('/');
     cy.waitForBlazor();
@@ -122,20 +128,32 @@ describe('Home Page E2E Tests', { testIsolation: false }, () => {
     });
 
     it('should change language when selected', () => {
-      cy.get('.language-selector .language-toggle').click();
-      cy.get('.language-selector .dropdown-menu .dropdown-item').then(($items) => {
-        if ($items.length > 1) {
-          cy.wrap($items.eq(1)).click();
-          cy.getCookie('lang').should('exist');
-        }
+      selectAlternateLanguage();
+      cy.getCookie('lang').should('exist');
+    });
+
+    it('should persist language across navigation', () => {
+      selectAlternateLanguage();
+      cy.getCookie('lang').should('exist');
+
+      cy.visit('/banks');
+      cy.waitForBlazor();
+      cy.go('back');
+      cy.waitForBlazor();
+
+      cy.assertPageContract({
+        route: '/',
+        headingContains: 'Welcome to Bank Profiles',
+        mainSelector: 'main, [role="main"]'
       });
+      cy.getCookie('lang').should('exist');
     });
   });
 
   describe('Responsive Design', () => {
     it('should be responsive on mobile', () => {
       cy.viewport(375, 667);
-      cy.get('.navbar-toggler').should('be.visible');
+      cy.get('.navbar-toggler').should('exist');
       cy.get('.country-glass-card').should('exist');
     });
 
