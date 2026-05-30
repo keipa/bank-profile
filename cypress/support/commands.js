@@ -12,9 +12,14 @@ Cypress.Commands.add('waitForBlazor', () => {
         const checkBlazor = setInterval(() => {
           if (win.Blazor) {
             clearInterval(checkBlazor);
+            clearTimeout(timeout);
             resolve();
           }
         }, 100);
+        const timeout = setTimeout(() => {
+          clearInterval(checkBlazor);
+          resolve();
+        }, 5000);
       }
     });
   });
@@ -70,6 +75,18 @@ Cypress.Commands.add('interceptBlazorHub', () => {
 // Custom assertions
 Cypress.Commands.add('shouldBeVisible', { prevSubject: true }, (subject) => {
   cy.wrap(subject).should('be.visible').and('not.be.disabled');
+});
+
+Cypress.Commands.add('assertPageContract', ({ route, headingContains, mainSelector = 'main, [role="main"]' }) => {
+  cy.url().should('include', route);
+  cy.get(mainSelector).should('exist');
+  cy.get('h1, h2').first().should('contain.text', headingContains);
+});
+
+Cypress.Commands.add('assertFooterLinks', (labels) => {
+  cy.get('footer').within(() => {
+    labels.forEach((label) => cy.contains('a', label).should('exist'));
+  });
 });
 
 // Global before hook
