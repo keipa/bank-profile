@@ -16,9 +16,7 @@ describe('Ratings Page E2E Tests', { testIsolation: false }, () => {
 
   before(() => {
     cy.wait(5000);
-    cy.visit('/');
-    cy.waitForBlazor();
-    cy.contains('a', 'Ratings').click();
+    cy.visit('/ratings');
     cy.waitForBlazor();
   });
 

@@ -136,9 +136,34 @@ describe('Banks List Page E2E Tests', { testIsolation: false }, () => {
     });
 
     it('should support keyboard navigation', () => {
-      cy.get('.glass-card a[aria-label^="View details for"]').first().focus();
-      cy.focused().should('have.attr', 'href');
-      cy.focused().should('have.attr', 'aria-label').and('contain', 'View details');
+      cy.get('.glass-card a[aria-label^="View details for"]').first()
+        .invoke('attr', 'href')
+        .then((href) => {
+          cy.get('.glass-card a[aria-label^="View details for"]').first().focus();
+          cy.focused().should('have.attr', 'href', href);
+          cy.window().then((win) => {
+            const active = win.document.activeElement;
+            ['keydown', 'keypress', 'keyup'].forEach((type) => {
+              active?.dispatchEvent(new KeyboardEvent(type, {
+                key: 'Enter',
+                code: 'Enter',
+                keyCode: 13,
+                which: 13,
+                bubbles: true,
+                cancelable: true
+              }));
+            });
+
+            if (active instanceof win.HTMLAnchorElement) {
+              active.click();
+            }
+          });
+          cy.waitForBlazor();
+          cy.location('pathname').should('eq', href);
+          cy.visit('/banks');
+          cy.waitForBlazor();
+          cy.location('pathname').should('eq', '/banks');
+        });
     });
   });
 
