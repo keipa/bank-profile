@@ -206,14 +206,23 @@ describe('Home Page E2E Tests', { testIsolation: false }, () => {
     });
 
     it('should not have console errors', () => {
-      cy.window().then((win) => {
-        const errors = win.console.error.calls?.map(call => call.args);
-        // Allow Blazor reconnection errors
-        const criticalErrors = errors?.filter(err => 
-          !JSON.stringify(err).includes('WebSocket') && 
-          !JSON.stringify(err).includes('SignalR')
-        ) || [];
-        expect(criticalErrors).to.have.length(0);
+      let consoleErrorStub;
+      cy.visit('/', {
+        onBeforeLoad(win) {
+          consoleErrorStub = Cypress.sinon.stub(win.console, 'error');
+        }
+      });
+      cy.waitForBlazor();
+      cy.then(() => {
+        expect(consoleErrorStub, 'console.error stub').to.exist;
+        const criticalErrors = consoleErrorStub
+          .getCalls()
+          .map((call) => call.args)
+          .filter((args) =>
+            !JSON.stringify(args).includes('WebSocket') &&
+            !JSON.stringify(args).includes('SignalR')
+          );
+        expect(criticalErrors, 'critical console errors').to.have.length(0);
       });
     });
   });
