@@ -31,7 +31,9 @@ describe('Bank Detail Page E2E Tests', () => {
 
         it('should not show error messages', () => {
           cy.get('[role="alert"]').should('not.exist');
-          cy.contains('not found', { matchCase: false }).should('not.exist');
+          cy.get('body')
+            .invoke('text')
+            .should('not.match', /not found/i);
         });
       });
 

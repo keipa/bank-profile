@@ -2,10 +2,12 @@
 
 describe('Accessibility and Performance E2E Tests', () => {
   const bankDetailRoute = '/uk/bank-alpha';
+  const bankRateRoute = '/uk/barclays-bank/rate';
   const pageMatrix = [
     { name: 'Home', url: '/' },
     { name: 'Banks', url: '/banks' },
     { name: 'Bank Detail', url: bankDetailRoute },
+    { name: 'Bank Rate', url: bankRateRoute },
     { name: 'Ratings', url: '/ratings' },
     { name: 'Contacts', url: '/contacts' },
     { name: 'About', url: '/about' },
@@ -43,6 +45,7 @@ describe('Accessibility and Performance E2E Tests', () => {
       expect(routes).to.include('/');
       expect(routes).to.include('/metric-suggestions');
       expect(routes).to.include(bankDetailRoute);
+      expect(routes).to.include(bankRateRoute);
     });
   });
 
@@ -55,7 +58,7 @@ describe('Accessibility and Performance E2E Tests', () => {
     });
 
     it('should expose the current active matrix', () => {
-      expect(pageMatrix).to.have.length(9);
+      expect(pageMatrix).to.have.length(10);
     });
   });
 
