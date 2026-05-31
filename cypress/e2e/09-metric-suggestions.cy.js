@@ -1,19 +1,26 @@
 /// <reference types="cypress" />
 
 describe('Metric Suggestions Page E2E Tests', () => {
+  const feeCategory = 'fees';
+  const feeMetric = 'incomingDomesticPercent';
+
+  const visitMetricSuggestions = () => {
+    cy.visit('/metric-suggestions');
+    cy.waitForBlazor();
+  };
+
   it('should be reachable from navigation', () => {
     cy.visit('/');
     cy.waitForBlazor();
 
-    cy.get('nav a[href*="metric-suggestions"]').first().click();
+    cy.get('footer').contains('a', 'Metric Suggestions').should('be.visible').click();
     cy.waitForBlazor();
 
     cy.url().should('include', '/metric-suggestions');
   });
 
   it('should load the metric suggestion form', () => {
-    cy.visit('/metric-suggestions');
-    cy.waitForBlazor();
+    visitMetricSuggestions();
 
     cy.url().should('include', '/metric-suggestions');
     cy.get('#categorySelector').should('exist');
@@ -22,13 +29,29 @@ describe('Metric Suggestions Page E2E Tests', () => {
     cy.get('button[type="submit"]').should('exist');
   });
 
-  it('should load metric options when category is selected', () => {
-    cy.visit('/metric-suggestions');
-    cy.waitForBlazor();
+  it('should enable the metric selector and refresh options after category changes', () => {
+    visitMetricSuggestions();
 
-    cy.get('#categorySelector option').should('have.length.greaterThan', 1);
-    cy.get('#categorySelector').select(1, { force: true }).trigger('change');
-    cy.wait(250);
+    cy.get('#categorySelector').should('have.value', '');
+    cy.get('#metricSelector').should('be.disabled').and('have.value', '');
+
+    cy.get('#categorySelector').select(feeCategory);
+    cy.get('#metricSelector').should('not.be.disabled').and('have.value', '');
     cy.get('#metricSelector option').should('have.length.greaterThan', 1);
+    cy.get('#metricSelector option').should(($options) => {
+      const values = [...$options].map((option) => option.value);
+      expect(values).to.include(feeMetric);
+    });
+
+    cy.get('#metricSelector').select(feeMetric);
+    cy.get('#metricSelector').should('have.value', feeMetric);
+
+    cy.get('#categorySelector').select('systems');
+    cy.get('#metricSelector').should('not.be.disabled').and('have.value', '');
+    cy.get('#metricSelector option').should(($options) => {
+      const values = [...$options].map((option) => option.value);
+      expect(values).to.not.include(feeMetric);
+      expect(values).to.include('swiftAvailable');
+    });
   });
 });
