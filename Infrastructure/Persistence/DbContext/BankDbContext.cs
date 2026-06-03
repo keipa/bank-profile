@@ -32,7 +32,7 @@ public class BankDbContext(DbContextOptions<BankDbContext> options) : Microsoft.
                 .IsUnique();
             entity.HasIndex(e => e.ViewCount);
             entity.Property(e => e.CreatedDate)
-                .HasDefaultValueSql("GETUTCDATE()");
+                .HasDefaultValueSql("datetime('now')");
         });
 
         // RatingCriteria entity configuration
@@ -54,7 +54,7 @@ public class BankDbContext(DbContextOptions<BankDbContext> options) : Microsoft.
             entity.Property(e => e.Notes)
                 .HasMaxLength(500);
             entity.Property(e => e.RatingDate)
-                .HasDefaultValueSql("GETUTCDATE()");
+                .HasDefaultValueSql("datetime('now')");
 
             entity.HasOne(e => e.Bank)
                 .WithMany(b => b.BankRatings)
@@ -81,7 +81,7 @@ public class BankDbContext(DbContextOptions<BankDbContext> options) : Microsoft.
             entity.Property(e => e.OverallRating)
                 .HasPrecision(4, 2);
             entity.Property(e => e.RecordedDate)
-                .HasDefaultValueSql("GETUTCDATE()");
+                .HasDefaultValueSql("datetime('now')");
 
             entity.HasOne(e => e.Bank)
                 .WithMany(b => b.RatingHistories)
@@ -101,7 +101,7 @@ public class BankDbContext(DbContextOptions<BankDbContext> options) : Microsoft.
         {
             entity.HasKey(e => e.HistoryId);
             entity.Property(e => e.RecordedDate)
-                .HasDefaultValueSql("GETUTCDATE()");
+                .HasDefaultValueSql("datetime('now')");
 
             entity.HasOne(e => e.Bank)
                 .WithMany(b => b.ViewHistories)
@@ -139,7 +139,7 @@ public class BankDbContext(DbContextOptions<BankDbContext> options) : Microsoft.
                 .HasMaxLength(1000);
 
             entity.Property(e => e.CreatedDate)
-                .HasDefaultValueSql("GETUTCDATE()");
+                .HasDefaultValueSql("datetime('now')");
 
             entity.Property(e => e.EventVersion)
                 .HasDefaultValue(1);
@@ -165,7 +165,7 @@ public class BankDbContext(DbContextOptions<BankDbContext> options) : Microsoft.
                 .IsRequired();
 
             entity.Property(e => e.CreatedDate)
-                .HasDefaultValueSql("GETUTCDATE()");
+                .HasDefaultValueSql("datetime('now')");
 
             entity.HasIndex(e => new { e.BankCode, e.EventSequenceUpTo });
         });
@@ -189,7 +189,7 @@ public class BankDbContext(DbContextOptions<BankDbContext> options) : Microsoft.
             entity.Property(e => e.CustomerSupportRating)
                 .HasPrecision(4, 2);
             entity.Property(e => e.SubmittedDate)
-                .HasDefaultValueSql("GETUTCDATE()");
+                .HasDefaultValueSql("datetime('now')");
 
             entity.HasOne(e => e.Bank)
                 .WithMany(b => b.UserRatingSubmissions)
@@ -230,7 +230,7 @@ public class BankDbContext(DbContextOptions<BankDbContext> options) : Microsoft.
             entity.Property(e => e.RejectionReason)
                 .HasMaxLength(1000);
             entity.Property(e => e.SubmittedDate)
-                .HasDefaultValueSql("GETUTCDATE()");
+                .HasDefaultValueSql("datetime('now')");
 
             entity.HasIndex(e => e.Status);
             entity.HasIndex(e => e.SubmittedDate);
@@ -262,7 +262,7 @@ public class BankDbContext(DbContextOptions<BankDbContext> options) : Microsoft.
             entity.Property(e => e.SubmitterIP)
                 .HasMaxLength(45);
             entity.Property(e => e.SubmittedDate)
-                .HasDefaultValueSql("GETUTCDATE()");
+                .HasDefaultValueSql("datetime('now')");
             entity.Property(e => e.Status)
                 .IsRequired()
                 .HasMaxLength(20)
@@ -272,7 +272,7 @@ public class BankDbContext(DbContextOptions<BankDbContext> options) : Microsoft.
             entity.Property(e => e.ReviewedBy)
                 .HasMaxLength(100);
             entity.Property(e => e.RowVersion)
-                .IsRowVersion();
+                .IsConcurrencyToken();
 
             entity.HasOne(e => e.Bank)
                 .WithMany()
@@ -295,7 +295,7 @@ public class BankDbContext(DbContextOptions<BankDbContext> options) : Microsoft.
                 .IsRequired()
                 .HasMaxLength(45);
             entity.Property(e => e.SubmissionDate)
-                .HasDefaultValueSql("GETUTCDATE()");
+                .HasDefaultValueSql("datetime('now')");
 
             entity.HasIndex(e => e.SubmitterIP);
             entity.HasIndex(e => e.SubmissionDate);

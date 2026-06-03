@@ -50,7 +50,19 @@ builder.Services.AddHttpContextAccessor();
 
 // Add DbContext Factory for thread-safe concurrent operations
 builder.Services.AddPooledDbContextFactory<BankDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("BankDatabase")));
+{
+    var provider = builder.Configuration.GetValue<string>("DatabaseProvider");
+    var connectionString = builder.Configuration.GetConnectionString("BankDatabase");
+
+    if (provider == "Sqlite")
+    {
+        options.UseSqlite(connectionString);
+    }
+    else
+    {
+        options.UseSqlServer(connectionString);
+    }
+});
 
 // Configure Memory Cache with size limit
 builder.Services.AddMemoryCache(options =>

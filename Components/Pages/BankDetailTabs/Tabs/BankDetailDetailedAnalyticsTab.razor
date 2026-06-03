@@ -16,16 +16,16 @@
                 </div>
             </div>
 
-            @foreach (var section in AdditionalSections)
+            @foreach (var metricSection in AdditionalSections)
             {
                 <div class="scene-section-header">
-                    <h2 class="scene-title">@section.Title</h2>
+                    <h2 class="scene-title">@metricSection.Title</h2>
                 </div>
-                <TileSection SectionKey="@section.Key"
-                             Title="@section.Title"
-                             Metrics="@section.Metrics"
-                             Icon="@section.Icon"
-                             ShowProgressBars="@section.ShowProgressBars"
+                <TileSection SectionKey="@metricSection.Key"
+                             Title="@metricSection.Title"
+                             Metrics="@metricSection.Metrics"
+                             Icon="@metricSection.Icon"
+                             ShowProgressBars="@metricSection.ShowProgressBars"
                              BankCode="@BankCode"
                              AccentColor="@AccentColor" />
             }
