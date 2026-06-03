@@ -1,0 +1,58 @@
+@using BankProfiles.Web.Components.Pages.BankDetailTabs.Models
+
+<nav class="bank-detail-tab-sidebar"
+     data-testid="bank-detail-tablist"
+     role="tablist"
+     aria-label="Bank detail sections"
+     @onkeydown="HandleKeyDown">
+    @foreach (var tab in Tabs)
+    {
+        var isActive = tab.Id == ActiveTabId;
+        <button type="button"
+                class="bank-detail-tab-button @(isActive ? "active" : string.Empty)"
+                id="@($"tab-{tab.Id}")"
+                data-testid="@($"bank-detail-tab-{tab.Id}")"
+                data-label="@tab.Label"
+                title="@tab.Label"
+                role="tab"
+                aria-selected="@isActive.ToString().ToLowerInvariant()"
+                aria-controls="@($"panel-{tab.Id}")"
+                @onclick="() => OnTabChange.InvokeAsync(tab.Id)">
+            <i class="@tab.IconClass" aria-hidden="true"></i>
+            <span class="visually-hidden">@tab.Label</span>
+        </button>
+    }
+</nav>
+
+@code {
+    [Parameter] public IReadOnlyList<BankDetailTabDefinition> Tabs { get; set; } = Array.Empty<BankDetailTabDefinition>();
+    [Parameter] public string ActiveTabId { get; set; } = "hero";
+    [Parameter] public EventCallback<string> OnTabChange { get; set; }
+
+    private Task HandleKeyDown(KeyboardEventArgs args)
+    {
+        if (Tabs.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        var current = 0;
+        for (var i = 0; i < Tabs.Count; i++)
+        {
+            if (Tabs[i].Id == ActiveTabId)
+            {
+                current = i;
+                break;
+            }
+        }
+
+        var next = args.Key switch
+        {
+            "ArrowDown" or "ArrowRight" => (current + 1) % Tabs.Count,
+            "ArrowUp" or "ArrowLeft" => (current - 1 + Tabs.Count) % Tabs.Count,
+            _ => current
+        };
+
+        return next == current ? Task.CompletedTask : OnTabChange.InvokeAsync(Tabs[next].Id);
+    }
+}

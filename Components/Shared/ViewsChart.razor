@@ -153,12 +153,14 @@
 
 @code {
     [Parameter] public required string BankCode { get; set; }
+    [Parameter] public string CountryCode { get; set; } = string.Empty;
     [Parameter] public int TimeRange { get; set; } = 30;
+    [Parameter] public int Width { get; set; } = 600;
+    [Parameter] public int Height { get; set; } = 300;
 
     private string chartId = $"viewsChart_{Guid.NewGuid():N}";
     private bool isLoading = true;
     private bool hasData = false;
-    private bool _firstRender = true;
 
     // Statistics
     private int totalViews = 0;
@@ -182,7 +184,6 @@
     {
         if (firstRender && _chartConfig != null)
         {
-            _firstRender = false;
             try
             {
                 await JSRuntime.InvokeVoidAsync("renderChart", chartId, _chartConfig);

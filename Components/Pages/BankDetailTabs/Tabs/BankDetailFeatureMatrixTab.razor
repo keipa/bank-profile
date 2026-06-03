@@ -1,0 +1,22 @@
+@using BankProfiles.Web.Application.Interfaces.Services.Localization
+@using BankProfiles.Web.Domain.Common.Metrics
+@inject ILocalizationService Localization
+
+<section class="scene scene-feature-matrix">
+    <div class="scene-inner">
+        <div class="scene-content">
+            <div class="scene-section-header">
+                <h2 class="scene-title">@Localization.GetString("page.bankDetail.featureMatrix.sectionTitle")</h2>
+            </div>
+            <FeatureMatrixSection Metrics="Metrics"
+                                  BankCode="@BankCode"
+                                  AccentColor="@AccentColor" />
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] public List<MetricDto> Metrics { get; set; } = new();
+    [Parameter] public string BankCode { get; set; } = string.Empty;
+    [Parameter] public string AccentColor { get; set; } = "#007AFF";
+}

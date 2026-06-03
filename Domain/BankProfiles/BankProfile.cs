@@ -64,6 +64,9 @@ public class BankProfile
     [JsonPropertyName("transactions")]
     public BankTransactions? Transactions { get; set; }
 
+    [JsonPropertyName("features")]
+    public List<string> Features { get; set; } = new();
+
     [JsonPropertyName("redFlags")]
     public List<RedFlagEvent>? RedFlags { get; set; }
 

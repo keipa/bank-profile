@@ -1,0 +1,161 @@
+@using BankProfiles.Web.Application.Interfaces.Services.Localization
+@using BankProfiles.Web.Domain.BankProfiles
+@inject ILocalizationService Localization
+
+<section class="scene scene-hero">
+    <div class="scene-inner">
+        <div class="scene-content">
+            <header class="bank-header-apple hero-bento-header" role="banner">
+                <p class="hero-context-label">@Localization.GetString("BankDetail.HeroContextLabel")</p>
+                <h1 class="bank-name-apple">@Bank.BankName</h1>
+            </header>
+
+            <div class="hero-bento-grid">
+                <article class="hero-bento-card glass-card hero-bento-numbers">
+                    <p class="hero-bento-card-label">@Localization.GetString("BankDetail.HeroNumbers")</p>
+                    <p class="hero-bento-primary-value">@((Bank.Metadata?.Views ?? 0).ToString("N0"))</p>
+                    <div class="hero-owner-row">
+                        <span class="hero-owner-label">@Localization.GetString("BankDetail.OwnerResidence")</span>
+                        <span class="hero-owner-value">
+                            <i class="fas fa-user-circle" aria-hidden="true"></i>
+                            @(string.IsNullOrWhiteSpace(Bank.CountryOfOwnerResidence) ? Localization.GetString("BankDetail.NotAvailable") : Bank.CountryOfOwnerResidence)
+                        </span>
+                    </div>
+                </article>
+
+                <article class="hero-bento-card glass-card hero-bento-clients">
+                    <ClientsHeroGraphic />
+                    <div class="hero-clients-content">
+                        <p class="hero-bento-card-label">@Localization.GetString("BankDetail.HeroMetricClients")</p>
+                        <p class="hero-bento-primary-value hero-clients-value">@((Bank.Clients?.Total ?? 0).ToString("N0"))</p>
+                    </div>
+                </article>
+
+                <div class="hero-bento-tiles">
+                    <article class="hero-bento-card glass-card hero-bento-tile">
+                        <div class="hero-tile-heading">
+                            <i class="fas fa-credit-card" aria-hidden="true"></i>
+                            <span>@Localization.GetString("BankDetail.CardSystems")</span>
+                        </div>
+                        <p class="hero-tile-value">@GetCardSystemsSummary()</p>
+                    </article>
+
+                    <article class="hero-bento-card glass-card hero-bento-tile">
+                        <div class="hero-tile-heading">
+                            <i class="fas fa-circle-dollar-to-slot" aria-hidden="true"></i>
+                            <span>@Localization.GetString("BankDetail.Currencies")</span>
+                        </div>
+                        <p class="hero-tile-value">@GetCurrenciesSummary()</p>
+                    </article>
+
+                    <article class="hero-bento-card glass-card hero-bento-tile">
+                        <div class="hero-tile-heading">
+                            <i class="fas fa-map-pin" aria-hidden="true"></i>
+                            <span>@Localization.GetString("BankDetail.Branches")</span>
+                        </div>
+                        <p class="hero-tile-value">@((Bank.Branches?.Count ?? 0).ToString("N0"))</p>
+                    </article>
+
+                    <article class="hero-bento-card glass-card hero-bento-tile">
+                        <div class="hero-tile-heading">
+                            <i class="fas fa-arrow-trend-up" aria-hidden="true"></i>
+                            <span>@Localization.GetString("BankDetail.Commission")</span>
+                        </div>
+                        <p class="hero-tile-value">@GetCommissionSummary()</p>
+                    </article>
+
+                    <article class="hero-bento-card glass-card hero-bento-tile">
+                        <div class="hero-tile-heading">
+                            <i class="fas fa-globe" aria-hidden="true"></i>
+                            <span>@Localization.GetString("BankDetail.Swift")</span>
+                        </div>
+                        <p class="hero-tile-value">@(Bank.Systems?.SwiftAvailable == true ? Localization.GetString("BankDetail.Available") : Localization.GetString("BankDetail.NotAvailable"))</p>
+                    </article>
+
+                    <article class="hero-bento-card glass-card hero-bento-tile">
+                        <div class="hero-tile-heading">
+                            <i class="fas fa-laptop" aria-hidden="true"></i>
+                            <span>@Localization.GetString("BankDetail.OnlineBanking")</span>
+                        </div>
+                        <p class="hero-tile-value">@GetDigitalChannelsSummary()</p>
+                    </article>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] public BankProfile Bank { get; set; } = default!;
+    private string GetCardSystemsSummary()
+    {
+        if (Bank.Systems?.CardSystems == null || Bank.Systems.CardSystems.Count == 0)
+        {
+            return Localization.GetString("BankDetail.NotAvailable");
+        }
+
+        return string.Join(" / ", Bank.Systems.CardSystems);
+    }
+
+    private string GetCurrenciesSummary()
+    {
+        if (Bank.Currencies?.Available == null || Bank.Currencies.Available.Count == 0)
+        {
+            return Localization.GetString("BankDetail.NotAvailable");
+        }
+
+        return string.Join(", ", Bank.Currencies.Available);
+    }
+
+    private string GetCommissionSummary()
+    {
+        var commissions = Bank.Fees?.Commissions;
+        if (commissions == null)
+        {
+            return Localization.GetString("BankDetail.NotAvailable");
+        }
+
+        var incoming = commissions.IncomingDomesticPercent ?? commissions.IncomingInternationalPercent;
+        var outgoing = commissions.OutgoingDomesticPercent ?? commissions.OutgoingInternationalPercent;
+        var summary = new List<string>();
+
+        if (incoming.HasValue)
+        {
+            summary.Add($"{incoming.Value:0.##}% {Localization.GetString("BankDetail.Incoming")}");
+        }
+
+        if (outgoing.HasValue)
+        {
+            summary.Add($"{outgoing.Value:0.##}% {Localization.GetString("BankDetail.Outgoing")}");
+        }
+
+        return summary.Count == 0
+            ? Localization.GetString("BankDetail.NotAvailable")
+            : string.Join(", ", summary);
+    }
+
+    private string GetDigitalChannelsSummary()
+    {
+        var channels = new List<string>();
+
+        if (Bank.DigitalChannels?.Ios == true)
+        {
+            channels.Add("iOS");
+        }
+
+        if (Bank.DigitalChannels?.Android == true)
+        {
+            channels.Add("Android");
+        }
+
+        if (Bank.DigitalChannels?.WebBanking == true)
+        {
+            channels.Add("Web");
+        }
+
+        return channels.Count == 0
+            ? Localization.GetString("BankDetail.NotAvailable")
+            : string.Join(", ", channels);
+    }
+
+}

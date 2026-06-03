@@ -1,0 +1,17 @@
+<div class="bank-detail-tab-panel-shell @TransitionClass">
+    <section class="bank-detail-tab-panel @FitDensityClass"
+             data-testid="bank-detail-tabpanel"
+             data-fit-density="@FitDensityClass"
+             id="@($"panel-{ActiveTabId}")"
+             role="tabpanel"
+             aria-labelledby="@($"tab-{ActiveTabId}")">
+        @ChildContent
+    </section>
+</div>
+
+@code {
+    [Parameter] public string ActiveTabId { get; set; } = "hero";
+    [Parameter] public string TransitionClass { get; set; } = "tab-enter";
+    [Parameter] public string FitDensityClass { get; set; } = "fit-compact";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

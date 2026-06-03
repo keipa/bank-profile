@@ -1,0 +1,42 @@
+@using BankProfiles.Web.Application.Interfaces.Services.Localization
+@using BankProfiles.Web.Components.Pages.BankDetailTabs.Models
+@inject ILocalizationService Localization
+
+<section class="scene scene-detailed-analytics">
+    <div class="scene-inner">
+        <div class="scene-content">
+            <div class="bd-grid-2col">
+                <div class="bd-card chart-card">
+                    <h3 class="bd-card-title">@Localization.GetString("BankDetail.RatingTrend")</h3>
+                    <p class="bd-card-label">@string.Join("  •  ", RatingTrendData.Select(value => value.ToString("0.##")))</p>
+                </div>
+                <div class="bd-card chart-card">
+                    <h3 class="bd-card-title">@Localization.GetString("BankDetail.ClientGrowth")</h3>
+                    <p class="bd-card-label">@string.Join("  •  ", ClientGrowthData.Select(value => value.ToString("N0")))</p>
+                </div>
+            </div>
+
+            @foreach (var section in AdditionalSections)
+            {
+                <div class="scene-section-header">
+                    <h2 class="scene-title">@section.Title</h2>
+                </div>
+                <TileSection SectionKey="@section.Key"
+                             Title="@section.Title"
+                             Metrics="@section.Metrics"
+                             Icon="@section.Icon"
+                             ShowProgressBars="@section.ShowProgressBars"
+                             BankCode="@BankCode"
+                             AccentColor="@AccentColor" />
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] public List<decimal> RatingTrendData { get; set; } = new();
+    [Parameter] public List<int> ClientGrowthData { get; set; } = new();
+    [Parameter] public List<BankDetailMetricSection> AdditionalSections { get; set; } = new();
+    [Parameter] public string BankCode { get; set; } = string.Empty;
+    [Parameter] public string AccentColor { get; set; } = "#007AFF";
+}

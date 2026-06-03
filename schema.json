@@ -533,27 +533,20 @@
         }
       }
     },
+    "features": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      },
+      "description": "Canonical feature flags used to drive the Bank Detail feature matrix."
+    },
     "theme": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "primaryColor": {
-          "type": "string"
-        },
-        "secondaryColor": {
-          "type": "string"
-        },
-        "fontFamily": {
-          "type": "string"
-        },
         "accentColor": {
           "type": "string"
-        },
-        "darkTheme": {
-          "$ref": "#/$defs/themeVariant"
-        },
-        "lightTheme": {
-          "$ref": "#/$defs/themeVariant"
         }
       }
     },
@@ -735,22 +728,13 @@
     "themeVariant": {
       "type": "object",
       "additionalProperties": false,
+      "description": "Deprecated - kept for backward compatibility with older data files",
       "properties": {
-        "primaryColor": {
-          "type": "string"
-        },
-        "secondaryColor": {
-          "type": "string"
-        },
-        "accentColor": {
-          "type": "string"
-        },
-        "backgroundStart": {
-          "type": "string"
-        },
-        "backgroundEnd": {
-          "type": "string"
-        }
+        "primaryColor": { "type": "string" },
+        "secondaryColor": { "type": "string" },
+        "accentColor": { "type": "string" },
+        "backgroundStart": { "type": "string" },
+        "backgroundEnd": { "type": "string" }
       }
     },
     "gradientStop": {

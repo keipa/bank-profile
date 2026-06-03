@@ -13,15 +13,21 @@
     --bd-status-success: #34C759;
     --bd-status-error: #FF3B30;
     --bd-status-warning: #FF9500;
+    --bd-hero-card-bg: rgba(255, 255, 255, 0.05);
+    --bd-hero-card-border: rgba(255, 255, 255, 0.1);
+    --bd-hero-text-primary: rgba(255, 255, 255, 0.95);
+    --bd-hero-text-secondary: rgba(255, 255, 255, 0.62);
+    --bd-hero-text-tertiary: rgba(255, 255, 255, 0.68);
+    --bd-hero-text-strong: rgba(255, 255, 255, 0.92);
     
     /* Typography */
-    --bd-hero-size: 72px;
-    --bd-card-value-size: 36px;
+    --bd-hero-size: var(--bd-fit-hero-size, 72px);
+    --bd-card-value-size: var(--bd-fit-card-value-size, 36px);
     --bd-label-size: 13px;
     
     /* Spacing */
-    --bd-card-padding: 24px;
-    --bd-card-gap: 20px;
+    --bd-card-padding: var(--bd-fit-padding, 24px);
+    --bd-card-gap: var(--bd-fit-gap, 20px);
     --bd-border-radius: 12px;
 }
 
@@ -87,6 +93,14 @@ body.light-theme {
     color: var(--bd-text-primary);
     line-height: 1;
     letter-spacing: -1px;
+}
+
+.bank-detail-tab-panel .bd-card {
+    padding: var(--bd-card-padding);
+}
+
+.bank-detail-tab-panel .bd-card-value {
+    font-size: var(--bd-card-value-size);
 }
 
 /* ===================================
@@ -275,9 +289,250 @@ body.light-theme {
 /* ===================================
    Hero Scene Styles
    =================================== */
-.hero-numbers-section {
-    margin-top: 24px;
-    text-align: center;
+.hero-bento-header {
+    padding: 24px 20px 20px;
+}
+
+.hero-context-label {
+    margin: 0 0 8px;
+    font-size: 14px;
+    color: var(--bd-hero-text-secondary);
+    letter-spacing: 0.04em;
+}
+
+.hero-bento-grid {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+        "hero hero clients"
+        "hero hero clients"
+        "tiles tiles clients";
+}
+
+.hero-bento-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--bd-hero-card-bg);
+    border: 1px solid var(--bd-hero-card-border);
+    border-radius: 16px;
+    padding: 20px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+}
+
+.hero-bento-numbers {
+    grid-area: hero;
+    justify-content: space-between;
+    min-height: 220px;
+}
+
+.hero-bento-clients {
+    grid-area: clients;
+    justify-content: space-between;
+    min-height: 100%;
+}
+
+.hero-bento-tile {
+    justify-content: space-between;
+    min-height: 132px;
+}
+
+.hero-bento-tiles {
+    grid-area: tiles;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.hero-bento-card-label {
+    margin: 0;
+    font-size: 14px;
+    color: var(--bd-hero-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.hero-bento-primary-value {
+    margin: 10px 0 0;
+    font-size: clamp(48px, 6vw, 64px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-weight: 700;
+    color: var(--bd-hero-text-primary);
+}
+
+.hero-owner-row {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    align-items: center;
+}
+
+.hero-owner-label {
+    color: var(--bd-hero-text-secondary);
+    font-size: 14px;
+}
+
+.hero-owner-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--bd-hero-text-strong);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.hero-clients-content {
+    margin-top: 16px;
+}
+
+.hero-clients-value {
+    margin-top: 8px;
+}
+
+.hero-tile-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--bd-hero-text-tertiary);
+    font-size: 14px;
+}
+
+.hero-tile-heading i {
+    font-size: 16px;
+}
+
+.hero-tile-value {
+    margin: 16px 0 0;
+    color: var(--bd-hero-text-primary);
+    font-size: 20px;
+    line-height: 1.4;
+    font-weight: 600;
+}
+
+.hero-clients-graphic {
+    position: relative;
+    width: 100%;
+    height: 170px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background:
+        radial-gradient(circle at 30% 30%, rgba(133, 201, 255, 0.28), transparent 58%),
+        linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+    overflow: hidden;
+}
+
+.hero-clients-orbit {
+    position: absolute;
+    inset: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 50%;
+}
+
+.hero-clients-globe {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background:
+        radial-gradient(circle at 28% 26%, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.08) 70%),
+        radial-gradient(circle at 70% 74%, rgba(76, 159, 255, 0.45), rgba(76, 159, 255, 0.08) 75%),
+        rgba(16, 24, 39, 0.7);
+    box-shadow:
+        inset 0 0 14px rgba(255, 255, 255, 0.18),
+        0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.hero-clients-card {
+    position: absolute;
+    width: 58px;
+    height: 36px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.24);
+}
+
+.hero-clients-card-top {
+    top: 22px;
+    right: 18px;
+    transform: rotate(16deg);
+}
+
+.hero-clients-card-middle {
+    bottom: 36px;
+    left: 16px;
+    transform: rotate(-14deg);
+}
+
+.hero-clients-card-bottom {
+    bottom: 18px;
+    right: 48px;
+    transform: rotate(10deg);
+}
+
+@media (max-width: 1024px) {
+    .hero-bento-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas:
+            "hero hero"
+            "clients clients"
+            "tiles tiles";
+    }
+
+    .hero-bento-clients {
+        min-height: 240px;
+    }
+
+    .hero-bento-tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .hero-bento-header {
+        padding: 16px 8px 18px;
+    }
+
+    .hero-context-label {
+        font-size: 12px;
+    }
+
+    .hero-bento-grid {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "hero"
+            "clients"
+            "tiles";
+    }
+
+    .hero-bento-tiles {
+        grid-template-columns: 1fr;
+    }
+
+    .hero-bento-card {
+        padding: 16px;
+    }
+
+    .hero-bento-primary-value {
+        font-size: clamp(42px, 12vw, 52px);
+    }
+
+    .hero-tile-value {
+        font-size: 18px;
+    }
+
+    .hero-clients-graphic {
+        height: 150px;
+    }
 }
 
 /* ===================================

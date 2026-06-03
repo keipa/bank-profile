@@ -3,6 +3,8 @@
 describe('Accessibility and Performance E2E Tests', () => {
   const bankDetailRoute = '/uk/bank-alpha';
   const activeRateRoute = '/uk/barclays-bank/rate';
+  const desktopViewport = { width: 1280, height: 720 };
+  const mobileViewport = { width: 375, height: 667 };
   const pageMatrix = [
     { name: 'Home', url: '/' },
     { name: 'Banks', url: '/banks' },
@@ -16,21 +18,38 @@ describe('Accessibility and Performance E2E Tests', () => {
     { name: 'Feedback', url: '/feedback' }
   ];
 
+  const visitHome = (options = {}) => {
+    cy.visit('/', {
+      retryOnStatusCodeFailure: true,
+      retryOnNetworkFailure: true,
+      ...options
+    });
+    cy.waitForBlazor();
+  };
+
   before(function () {
-    cy.request({ url: '/', failOnStatusCode: false }).then((response) => {
+    cy.request({
+      url: '/',
+      failOnStatusCode: false
+    }).then((response) => {
       if (response.status === 429) {
         this.skip();
-        return;
       }
-
-      cy.visit('/');
-      cy.waitForBlazor();
     });
   });
 
+  beforeEach(() => {
+    cy.viewport(desktopViewport.width, desktopViewport.height);
+  });
+
+  afterEach(() => {
+    cy.viewport(desktopViewport.width, desktopViewport.height);
+  });
+
   const assertStableHomeContract = () => {
+    visitHome();
     cy.location('pathname').should('eq', '/');
-    cy.get('main').should('exist');
+    cy.get('main, [role="main"]').should('exist');
     cy.title().should('not.be.empty');
   };
 
@@ -39,71 +58,118 @@ describe('Accessibility and Performance E2E Tests', () => {
       assertStableHomeContract();
     });
 
-    it('should keep the active page matrix aligned', () => {
-      const routes = pageMatrix.map((page) => page.url);
+    it('should keep critical page matrix routes reachable', () => {
+      cy.request({ url: '/', failOnStatusCode: false }).then((response) => {
+        if (response.status === 429) {
+          return;
+        }
 
-      expect(routes).to.include('/');
-      expect(routes).to.include('/metric-suggestions');
-      expect(routes).to.include(bankDetailRoute);
-      expect(routes).to.include(activeRateRoute);
-      expect(activeRateRoute).to.match(/^\/[a-z]{2}\/[a-z0-9-]+\/rate$/);
+        const criticalRoutes = [
+          '/',
+          '/banks',
+          bankDetailRoute,
+          activeRateRoute,
+          '/metric-suggestions'
+        ];
+
+        criticalRoutes.forEach((route) => {
+          cy.request({ url: route, failOnStatusCode: false }).then((routeResponse) => {
+            expect(routeResponse.status, `route ${route} status`).not.to.equal(429);
+            expect(routeResponse.status).to.be.greaterThan(0);
+            expect(routeResponse.status).to.be.lessThan(500);
+          });
+        });
+      });
     });
   });
 
   describe('Performance Metrics', () => {
     it('should load within 5 seconds', () => {
+      visitHome();
       cy.window().then((win) => {
         const navigationEntry = win.performance.getEntriesByType('navigation')[0];
-        expect(navigationEntry?.duration ?? 0).to.be.lessThan(5000);
+        expect(navigationEntry).to.exist;
+        expect(navigationEntry.duration).to.be.lessThan(5000);
       });
     });
 
-    it('should expose the current active matrix', () => {
-      expect(pageMatrix).to.have.length(10);
+    it('should provide a non-empty page matrix', () => {
+      expect(pageMatrix.length).to.be.greaterThan(0);
+      expect(pageMatrix.every((page) => page.url.startsWith('/'))).to.equal(true);
     });
   });
 
   describe('Mobile Accessibility', () => {
-    before(() => {
-      cy.viewport(375, 667);
-    });
-
     it('should keep the home page usable on mobile', () => {
-      cy.get('body').should('exist');
+      visitHome();
+      cy.viewport(mobileViewport.width, mobileViewport.height);
+      cy.get('main, [role="main"]').should('exist');
     });
   });
 
   describe('Screen Reader Support', () => {
-    it('should expose live regions or ARIA metadata when present', () => {
-      cy.get('body').then(($body) => {
-        const $aria = $body.find('[aria-label], [aria-labelledby], [aria-describedby]');
-        if ($aria.length > 0) {
-          cy.wrap($aria.first()).should('exist');
-        }
-      });
+    it('should expose ARIA metadata on home', () => {
+      visitHome();
+      cy.get('[aria-label], [aria-labelledby], [aria-describedby]')
+        .should('have.length.at.least', 1);
     });
   });
 
   describe('Reduced Motion Support', () => {
-    it('should remain usable on home with reduced motion preferences', () => {
-      cy.get('body').should('exist');
+    it('should keep navigation usable when reduced motion is preferred', () => {
+      visitHome({
+        onBeforeLoad(win) {
+          const originalMatchMedia = win.matchMedia.bind(win);
+          cy.stub(win, 'matchMedia').callsFake((query) => {
+            if (query === '(prefers-reduced-motion: reduce)') {
+              return {
+                matches: true,
+                media: query,
+                onchange: null,
+                addListener: () => {},
+                removeListener: () => {},
+                addEventListener: () => {},
+                removeEventListener: () => {},
+                dispatchEvent: () => false
+              };
+            }
+
+            return originalMatchMedia(query);
+          });
+        }
+      });
+
+      cy.get('a[href="/banks"]').first().click({ force: true });
+      cy.waitForBlazor();
+      cy.location('pathname').should('eq', '/banks');
+      cy.get('main, [role="main"]').should('exist');
     });
   });
 
   describe('High Contrast Mode', () => {
     it('should remain usable on home in high contrast mode', () => {
-      cy.get('body').should('exist');
+      visitHome();
+      cy.get('main, [role="main"]').should('exist');
+      cy.get('h1').should('exist');
+      cy.get('a, button').should('have.length.at.least', 1);
     });
   });
 
   describe('Browser Compatibility', () => {
-    it('should not emit console errors on home', () => {
-      cy.window().then((win) => {
-        cy.spy(win.console, 'error').as('consoleError');
-      });
+    it('should not emit console errors on home', function () {
+      cy.request({ url: '/', failOnStatusCode: false }).then((response) => {
+        if (response.status === 429) {
+          this.skip();
+          return;
+        }
 
-      cy.get('body').should('exist');
-      cy.get('@consoleError').should('not.have.been.called');
+        visitHome({
+          onBeforeLoad(win) {
+            cy.stub(win.console, 'error').as('consoleError');
+          }
+        });
+        cy.get('@consoleError').should('not.have.been.called');
+      });
     });
   });
 });

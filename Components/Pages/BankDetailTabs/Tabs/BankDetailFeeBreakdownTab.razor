@@ -1,0 +1,60 @@
+@using BankProfiles.Web.Application.Interfaces.Services.Localization
+@using BankProfiles.Web.Components.Pages.BankDetailTabs.Models
+@inject ILocalizationService Localization
+
+<section class="scene scene-fee-breakdown">
+    <div class="scene-inner">
+        <div class="scene-content">
+            <div class="scene-section-header">
+                <h2 class="scene-title">@Localization.GetString("BankDetail.FeeBreakdown")</h2>
+            </div>
+
+            <div class="fees-grid">
+                @foreach (var group in GroupedFees)
+                {
+                    <div class="fee-group-card">
+                        <h3>@GetFeeGroupTitle(group.Key)</h3>
+                        @foreach (var item in group.Value)
+                        {
+                            <div class="fee-row">
+                                <span>@item.Label</span>
+                                <strong>@item.Value</strong>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="scene-section-header mt-4">
+                <h2 class="scene-title">@Localization.GetString("BankDetail.FeeComparisonSnapshot")</h2>
+            </div>
+            <div class="fee-comparison-grid">
+                @foreach (var comparison in FeeComparisons)
+                {
+                    <div class="fee-comparison-card @($"bucket-{comparison.Bucket.ToLowerInvariant()}")">
+                        <h4>@comparison.Category</h4>
+                        <p class="fee-value">@comparison.Value.ToString("0.##")%</p>
+                        <span class="fee-bucket">@comparison.Bucket</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] public Dictionary<string, List<FeeItem>> GroupedFees { get; set; } = new();
+    [Parameter] public List<FeeComparison> FeeComparisons { get; set; } = new();
+
+    private string GetFeeGroupTitle(string key) => key switch
+    {
+        "accountsMaintenance" => Localization.GetString("BankDetail.FeeGroup.AccountsMaintenance"),
+        "fxMarkup" => Localization.GetString("BankDetail.FeeGroup.FxMarkup"),
+        "transfers" => Localization.GetString("BankDetail.FeeGroup.Transfers"),
+        "specializedPayments" => Localization.GetString("BankDetail.FeeGroup.SpecializedPayments"),
+        "cardServices" => Localization.GetString("BankDetail.FeeGroup.CardServices"),
+        "atmCash" => Localization.GetString("BankDetail.FeeGroup.AtmCash"),
+        "punitiveAdmin" => Localization.GetString("BankDetail.FeeGroup.PunitiveAdmin"),
+        _ => key
+    };
+}

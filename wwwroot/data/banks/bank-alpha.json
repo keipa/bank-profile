@@ -126,6 +126,14 @@
     "escrow": true,
     "tradeFinance": false
   },
+  "features": [
+    "virtual-cards",
+    "disposable-cards",
+    "qr-code-payments",
+    "3d-secure-2-0",
+    "cashback-rewards",
+    "airport-lounge-access"
+  ],
   "redFlags": [],
   "metrics": {
     "clientSatisfactionPercent": 87.5,

@@ -120,6 +120,94 @@ public class BankDataServiceMergeTests
         }
     }
 
+    [Fact]
+    public async Task GetAllBanksAsync_PrefersEventBankWhenJsonDuplicateExists()
+    {
+        var tempDataDirectory = Path.Combine(Path.GetTempPath(), $"bank-data-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDataDirectory);
+
+        var cache = new MemoryCache(new MemoryCacheOptions { SizeLimit = 32 * 1024 * 1024 });
+
+        try
+        {
+            var duplicateJsonBank = CreateProfile("bank-event", "JSON Duplicate Bank", "United Kingdom");
+            await File.WriteAllTextAsync(
+                Path.Combine(tempDataDirectory, "bank-event.json"),
+                JsonSerializer.Serialize(duplicateJsonBank));
+
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["BankDataSettings:DataDirectory"] = tempDataDirectory,
+                    ["CacheSettings:AbsoluteExpirationMinutes"] = "60",
+                    ["CacheSettings:SizeLimitMB"] = "32"
+                })
+                .Build();
+
+            var cacheManager = new CacheManager(cache, configuration);
+            var eventStore = new StubEventStoreService(EventBackedBankCodes);
+            var projection = new StubProjectionService(CreateProfile("bank-event", "Event Source Bank", "United Kingdom"));
+            var sut = new BankDataService(
+                cacheManager,
+                projection,
+                eventStore,
+                configuration,
+                TestDbContextFactory.CreateLogger<BankDataService>());
+
+            var banks = await sut.GetAllBanksAsync();
+
+            var bank = banks.Single(b => b.BankCode == "bank-event");
+            Assert.Equal("Event Source Bank", bank.BankName);
+        }
+        finally
+        {
+            cache.Dispose();
+            Directory.Delete(tempDataDirectory, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("../bank-event")]
+    [InlineData("bank/event")]
+    public async Task GetBankByCodeAsync_ReturnsNull_ForInvalidBankCodes(string bankCode)
+    {
+        var tempDataDirectory = Path.Combine(Path.GetTempPath(), $"bank-data-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDataDirectory);
+        var cache = new MemoryCache(new MemoryCacheOptions { SizeLimit = 32 * 1024 * 1024 });
+
+        try
+        {
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["BankDataSettings:DataDirectory"] = tempDataDirectory,
+                    ["CacheSettings:AbsoluteExpirationMinutes"] = "60",
+                    ["CacheSettings:SizeLimitMB"] = "32"
+                })
+                .Build();
+
+            var cacheManager = new CacheManager(cache, configuration);
+            var eventStore = new StubEventStoreService(EventBackedBankCodes);
+            var projection = new StubProjectionService(CreateProfile("bank-event", "Event Source Bank", "United Kingdom"));
+            var sut = new BankDataService(
+                cacheManager,
+                projection,
+                eventStore,
+                configuration,
+                TestDbContextFactory.CreateLogger<BankDataService>());
+
+            var result = await sut.GetBankByCodeAsync(bankCode);
+
+            Assert.Null(result);
+        }
+        finally
+        {
+            cache.Dispose();
+            Directory.Delete(tempDataDirectory, recursive: true);
+        }
+    }
+
     private static BankProfile CreateProfile(string bankCode, string name, string headquartersCountry)
     {
         return new BankProfile

@@ -12,6 +12,7 @@ using BankProfiles.Web.Infrastructure.Persistence.Entities;
 using BankProfiles.Web.Infrastructure.Persistence.Repositories.EventSourcing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 
@@ -33,6 +34,14 @@ public class FeedbackServiceTests
         var eventStore = new EventStoreService(_factory, TestDbContextFactory.CreateLogger<EventStoreService>());
         var bankDataService = new StubBankDataService(CreateBankProfile("bank-alpha"), CreateBankProfile("bank-beta"));
 
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["RateLimitSettings:Feedback:MaxSubmissionsPerDay"] = "10",
+                ["RateLimitSettings:Feedback:WindowHours"] = "24"
+            })
+            .Build();
+
         _sut = new FeedbackService(
             _factory,
             eventStore,
@@ -40,7 +49,8 @@ public class FeedbackServiceTests
             bankDataService,
             _cacheManager,
             new StubWebHostEnvironment(Environments.Development),
-            TestDbContextFactory.CreateLogger<FeedbackService>());
+            TestDbContextFactory.CreateLogger<FeedbackService>(),
+            configuration);
     }
 
     [Fact]
@@ -245,6 +255,13 @@ public class FeedbackServiceTests
         await _sut.SubmitFeedbackAsync(CreateValidFeedback("127.0.0.7", "bank-alpha"));
 
         var eventStore = new EventStoreService(_factory, TestDbContextFactory.CreateLogger<EventStoreService>());
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["RateLimitSettings:Feedback:MaxSubmissionsPerDay"] = "10",
+                ["RateLimitSettings:Feedback:WindowHours"] = "24"
+            })
+            .Build();
         var prodService = new FeedbackService(
             _factory,
             eventStore,
@@ -252,7 +269,8 @@ public class FeedbackServiceTests
             new StubBankDataService(CreateBankProfile("bank-alpha")),
             _cacheManager,
             new StubWebHostEnvironment(Environments.Production),
-            TestDbContextFactory.CreateLogger<FeedbackService>());
+            TestDbContextFactory.CreateLogger<FeedbackService>(),
+            configuration);
 
         await using var context = await _factory.CreateDbContextAsync();
         var feedback = await context.MetricFeedbacks.SingleAsync();
@@ -285,6 +303,14 @@ public class FeedbackServiceTests
         var throwingFactory = new ThrowingDbContextFactory();
         var eventStore = new EventStoreService(throwingFactory, TestDbContextFactory.CreateLogger<EventStoreService>());
 
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["RateLimitSettings:Feedback:MaxSubmissionsPerDay"] = "10",
+                ["RateLimitSettings:Feedback:WindowHours"] = "24"
+            })
+            .Build();
+
         return new FeedbackService(
             throwingFactory,
             eventStore,
@@ -292,7 +318,8 @@ public class FeedbackServiceTests
             new StubBankDataService(CreateBankProfile("bank-alpha")),
             new TestCacheManager(),
             new StubWebHostEnvironment(Environments.Development),
-            TestDbContextFactory.CreateLogger<FeedbackService>());
+            TestDbContextFactory.CreateLogger<FeedbackService>(),
+            configuration);
     }
 
     private static MetricFeedback CreateValidFeedback(string ipAddress, string bankCode)

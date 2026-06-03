@@ -89,6 +89,79 @@ Cypress.Commands.add('assertFooterLinks', (labels) => {
   });
 });
 
+// --- Route smoke helper ---
+// Validates a route is reachable and renders expected page contract
+Cypress.Commands.add('assertRouteSmoke', ({ route, statusRange = [200, 399], headingPattern, mainSelector = 'main, [role="main"]' }) => {
+  cy.request({ url: route, failOnStatusCode: false }).then((response) => {
+    expect(response.status, `${route} status in range`).to.be.within(statusRange[0], statusRange[1]);
+  });
+  cy.visit(route, { failOnStatusCode: false });
+  cy.waitForBlazor();
+  cy.get(mainSelector).should('exist');
+  if (headingPattern) {
+    cy.get('h1, h2').first().invoke('text').should('match', headingPattern);
+  }
+});
+
+// --- Runtime bank discovery helper ---
+// Discovers a valid bank from the /banks listing page and returns { href, country, code }
+Cypress.Commands.add('discoverBank', () => {
+  cy.visit('/banks', { retryOnStatusCodeFailure: true });
+  cy.waitForBlazor();
+  cy.get('.glass-card a[aria-label^="View details for"]')
+    .first()
+    .invoke('attr', 'href')
+    .then((href) => {
+      const match = href.match(/^\/([a-z]{2}(?:-[a-z]{2})?)\/([a-z0-9\-_]+)$/i);
+      expect(match, `bank href ${href} matches /{country}/{code}`).to.not.be.null;
+      return cy.wrap({ href, country: match[1], code: match[2] });
+    });
+});
+
+// --- Keyboard traversal helper ---
+// Asserts that interactive elements in a container are focusable
+Cypress.Commands.add('assertKeyboardTraversal', (containerSelector, minFocusableCount = 2) => {
+  cy.get(containerSelector).within(() => {
+    cy.get('a, button, input, select, textarea, [tabindex="0"]')
+      .should('have.length.at.least', minFocusableCount)
+      .first()
+      .focus();
+    cy.focused().should('exist');
+  });
+});
+
+// --- Viewport assertion helper ---
+// Runs assertions at all three standard viewport presets
+Cypress.Commands.add('assertAtViewports', (assertionFn) => {
+  const viewports = [
+    { name: 'mobile', width: 375, height: 667 },
+    { name: 'tablet', width: 768, height: 1024 },
+    { name: 'desktop', width: 1920, height: 1080 }
+  ];
+
+  viewports.forEach((vp) => {
+    cy.viewport(vp.width, vp.height);
+    cy.log(`Viewport: ${vp.name} (${vp.width}x${vp.height})`);
+    assertionFn(vp);
+  });
+});
+
+// --- Failure diagnostics helper ---
+// Captures debugging context on failure (URL, container snapshot, console errors)
+Cypress.Commands.add('captureFailureDiagnostics', (contextSelector = 'main') => {
+  cy.url().then((url) => cy.log(`Current URL: ${url}`));
+  cy.get(contextSelector).then(($el) => {
+    cy.log(`Container text (first 500 chars): ${$el.text().substring(0, 500)}`);
+  });
+});
+
+// --- Precondition failure helper ---
+// Explicit failure with diagnostics when a test precondition is not met
+Cypress.Commands.add('failPrecondition', (message) => {
+  cy.captureFailureDiagnostics();
+  throw new Error(`PRECONDITION FAILURE: ${message}`);
+});
+
 // Global before hook
 beforeEach(() => {
   // Suppress uncaught exceptions from Blazor

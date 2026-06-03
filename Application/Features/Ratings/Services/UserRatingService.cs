@@ -18,14 +18,14 @@ public class UserRatingService : IUserRatingService
         "Customer Support"
     };
 
-    private const int MaxSubmissionsPerDay = 10;
-    private const int RateLimitWindowHours = 24;
     private const int MaxCommentLength = 1000;
 
     private readonly IDbContextFactory<BankDbContext> _contextFactory;
     private readonly ILogger<UserRatingService> _logger;
     private readonly decimal _minRating;
     private readonly decimal _maxRating;
+    private readonly int _maxSubmissionsPerDay;
+    private readonly int _rateLimitWindowHours;
 
     public UserRatingService(
         IDbContextFactory<BankDbContext> contextFactory,
@@ -36,6 +36,8 @@ public class UserRatingService : IUserRatingService
         _logger = logger;
         _minRating = configuration.GetValue<decimal>("RatingSettings:MinRating", 0);
         _maxRating = configuration.GetValue<decimal>("RatingSettings:MaxRating", 10);
+        _maxSubmissionsPerDay = configuration.GetValue<int>("RateLimitSettings:UserRatings:MaxSubmissionsPerDay", 10);
+        _rateLimitWindowHours = configuration.GetValue<int>("RateLimitSettings:UserRatings:WindowHours", 24);
     }
 
     public async Task<IReadOnlyList<UserRatingCriterionOption>> GetRequiredCriteriaAsync()
@@ -167,12 +169,12 @@ public class UserRatingService : IUserRatingService
         }
 
         await using var context = await _contextFactory.CreateDbContextAsync();
-        var cutoff = DateTime.UtcNow.AddHours(-RateLimitWindowHours);
+        var cutoff = DateTime.UtcNow.AddHours(-_rateLimitWindowHours);
         var count = await context.UserRatingSubmissions
             .Where(s => s.SubmitterIP == normalizedIp && s.SubmittedDate >= cutoff)
             .CountAsync();
 
-        return count < MaxSubmissionsPerDay;
+        return count < _maxSubmissionsPerDay;
     }
 
     public async Task<int> GetRemainingSubmissionsAsync(string? ipAddress)
@@ -180,16 +182,16 @@ public class UserRatingService : IUserRatingService
         var normalizedIp = NormalizeIpAddress(ipAddress);
         if (string.IsNullOrEmpty(normalizedIp))
         {
-            return MaxSubmissionsPerDay;
+            return _maxSubmissionsPerDay;
         }
 
         await using var context = await _contextFactory.CreateDbContextAsync();
-        var cutoff = DateTime.UtcNow.AddHours(-RateLimitWindowHours);
+        var cutoff = DateTime.UtcNow.AddHours(-_rateLimitWindowHours);
         var count = await context.UserRatingSubmissions
             .Where(s => s.SubmitterIP == normalizedIp && s.SubmittedDate >= cutoff)
             .CountAsync();
 
-        return Math.Max(0, MaxSubmissionsPerDay - count);
+        return Math.Max(0, _maxSubmissionsPerDay - count);
     }
 
     private static string? NormalizeIpAddress(string? ipAddress)

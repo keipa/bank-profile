@@ -27,8 +27,6 @@ public partial class BankOnboardingService : IBankOnboardingService
 
     private const string SqlCaseInsensitiveCollation = "SQL_Latin1_General_CP1_CI_AS";
 
-    private const int MaxSubmissionsPerDay = 5;
-    private const int RateLimitWindowHours = 24;
     private const string FallbackClientIdentifier = "unknown-client";
 
     private readonly IDbContextFactory<BankDbContext> _contextFactory;
@@ -37,6 +35,8 @@ public partial class BankOnboardingService : IBankOnboardingService
     private readonly ILogger<BankOnboardingService> _logger;
     private readonly decimal _minRating;
     private readonly decimal _maxRating;
+    private readonly int _maxSubmissionsPerDay;
+    private readonly int _rateLimitWindowHours;
 
     public BankOnboardingService(
         IDbContextFactory<BankDbContext> contextFactory,
@@ -51,6 +51,8 @@ public partial class BankOnboardingService : IBankOnboardingService
         _logger = logger;
         _minRating = configuration.GetValue<decimal>("RatingSettings:MinRating", 0);
         _maxRating = configuration.GetValue<decimal>("RatingSettings:MaxRating", 10);
+        _maxSubmissionsPerDay = configuration.GetValue<int>("RateLimitSettings:BankOnboarding:MaxSubmissionsPerDay", 5);
+        _rateLimitWindowHours = configuration.GetValue<int>("RateLimitSettings:BankOnboarding:WindowHours", 24);
     }
 
     public async Task<BankOnboardingSubmissionResult> SubmitAsync(BankOnboardingSubmissionRequest request)
@@ -150,13 +152,13 @@ public partial class BankOnboardingService : IBankOnboardingService
         var normalizedIp = NormalizeClientIdentifier(ipAddress);
 
         await using var context = await _contextFactory.CreateDbContextAsync();
-        var cutoff = DateTime.UtcNow.AddHours(-RateLimitWindowHours);
+        var cutoff = DateTime.UtcNow.AddHours(-_rateLimitWindowHours);
 
         var submissionCount = await context.BankOnboardingSubmissions
             .Where(s => s.SubmitterIP == normalizedIp && s.SubmittedDate >= cutoff)
             .CountAsync();
 
-        return Math.Max(0, MaxSubmissionsPerDay - submissionCount);
+        return Math.Max(0, _maxSubmissionsPerDay - submissionCount);
     }
 
     public async Task<List<BankOnboardingSubmission>> GetPendingSubmissionsAsync()
@@ -381,13 +383,13 @@ public partial class BankOnboardingService : IBankOnboardingService
         var normalizedIp = NormalizeClientIdentifier(ipAddress);
 
         await using var context = await _contextFactory.CreateDbContextAsync();
-        var cutoff = DateTime.UtcNow.AddHours(-RateLimitWindowHours);
+        var cutoff = DateTime.UtcNow.AddHours(-_rateLimitWindowHours);
 
         var submissionCount = await context.BankOnboardingSubmissions
             .Where(s => s.SubmitterIP == normalizedIp && s.SubmittedDate >= cutoff)
             .CountAsync();
 
-        return submissionCount < MaxSubmissionsPerDay;
+        return submissionCount < _maxSubmissionsPerDay;
     }
 
     private async Task<string> EnsureUniqueBankCodeAsync(BankDbContext context, string requestedBankCode)

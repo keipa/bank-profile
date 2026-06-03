@@ -1,0 +1,76 @@
+@using BankProfiles.Web.Application.Interfaces.Services.Localization
+@using BankProfiles.Web.Domain.BankProfiles
+@inject ILocalizationService Localization
+
+<section class="scene scene-charts-analytics">
+    <div class="scene-inner">
+        <div class="scene-content">
+            <div class="scene-section-header">
+                <h2 class="scene-title">Charts &amp; Analytics</h2>
+            </div>
+
+            <div class="bd-grid-2col chart-overview-grid">
+                <div class="bd-card chart-card large-chart-card">
+                    <h3 class="bd-card-title">@Localization.GetString("BankDetail.RatingTrend")</h3>
+                    <RatingChart BankCode="@BankCode" CountryCode="@CountryCode" Width="420" Height="220" />
+                </div>
+                <div class="bd-card chart-card large-chart-card">
+                    <h3 class="bd-card-title">@Localization.GetString("BankDetail.ViewTrend")</h3>
+                    <ViewsChart BankCode="@BankCode" CountryCode="@CountryCode" Width="420" Height="220" />
+                </div>
+            </div>
+
+            <div class="bd-grid-2col chart-overview-grid mt-4">
+                <div class="bd-card roadmap-chart-card">
+                    <div class="roadmap-card-header">
+                        <div class="roadmap-header-content">
+                            <h3 class="bd-card-title">
+                                <i class="fas fa-project-diagram me-2"></i>@Localization.GetString("BankDetail.TransactionRoadmap")
+                            </h3>
+                            <p class="bd-card-subtitle">@Localization.GetString("BankDetail.TransactionRoadmapDescription")</p>
+                        </div>
+                        <button class="btn roadmap-expand-btn" @onclick="OnOpenTransactionRoadmap">
+                            <i class="fas fa-expand-alt me-1"></i>@Localization.GetString("BankDetail.Explore")
+                        </button>
+                    </div>
+                    <TransactionRoadmapCard OriginCountry="@Bank.HeadquartersCountry"
+                                            DestinationCountries="@TransactionDestinations"
+                                            OnOpen="OnOpenTransactionRoadmap" />
+                </div>
+
+                <div class="bd-card quick-actions-card">
+                    <h3 class="bd-card-title">@Localization.GetString("BankDetail.QuickActions")</h3>
+                    <div class="quick-actions-grid">
+                        <button class="btn quick-action-btn" @onclick="OnOpenTransactionRoadmap">
+                            <i class="fas fa-route me-2"></i>@Localization.GetString("BankDetail.ViewFullRoadmap")
+                        </button>
+                        <button class="btn quick-action-btn" @onclick="OnToggleBankJsonPopup">
+                            <i class="fas fa-code me-2"></i>@(IsBankJsonPopupVisible
+                                ? Localization.GetString("BankDetail.HideRawData")
+                                : Localization.GetString("BankDetail.ShowRawData"))
+                        </button>
+                        <div class="chart-stat-card">
+                            <i class="fas fa-eye"></i>
+                            <span>@ViewCount.ToString("N0") @Localization.GetString("BankDetail.Views")</span>
+                        </div>
+                        <div class="chart-stat-card">
+                            <i class="fas fa-calendar-alt"></i>
+                            <span>@Localization.GetString("BankDetail.LastUpdated"): @DateTime.Now.ToString("MMM yyyy")</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] public BankProfile Bank { get; set; } = default!;
+    [Parameter] public string BankCode { get; set; } = string.Empty;
+    [Parameter] public string CountryCode { get; set; } = string.Empty;
+    [Parameter] public List<string> TransactionDestinations { get; set; } = new();
+    [Parameter] public long ViewCount { get; set; }
+    [Parameter] public bool IsBankJsonPopupVisible { get; set; }
+    [Parameter] public EventCallback OnOpenTransactionRoadmap { get; set; }
+    [Parameter] public EventCallback OnToggleBankJsonPopup { get; set; }
+}

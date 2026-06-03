@@ -43,6 +43,13 @@ npm run test:e2e:desktop  # 1920x1080
 npx stylelint "wwwroot/css/**/*.css"
 ```
 
+## Agent operating requirements
+
+- **Do not commit anything:** never run `git commit` for this repository from Copilot.
+- **When any code or configuration change is made, always run both test suites before finishing:**
+  - `dotnet test Tests/BankProfiles.Tests.csproj` (xUnit)
+  - `npm run test:e2e` (Cypress, with app running at `http://localhost:5194`)
+
 ## High-level architecture
 
 - **Clean Architecture layers:** `Domain/` (models, value objects, `ValidationHelper`) → `Application/` (interfaces + feature services) → `Infrastructure/` (EF Core persistence, repositories, seeders) → `Presentation/` (DI registration, middleware). All services are registered in `Presentation/DependencyInjection/ServiceCollectionExtensions.cs`.

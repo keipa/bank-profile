@@ -91,6 +91,112 @@ public class RatingServiceTests
         Assert.Empty(await verifyContext.RatingHistories.ToListAsync());
     }
 
+    [Fact]
+    public async Task GetBankRatingsAsync_ReturnsLatestRatingPerCriterion()
+    {
+        await using (var seedContext = await _factory.CreateDbContextAsync())
+        {
+            var bank = new Bank
+            {
+                BankCode = "bank-ratings",
+                ViewCount = 0,
+                CreatedDate = DateTime.UtcNow
+            };
+
+            var serviceCriteria = new RatingCriteria { Name = "Service", DisplayOrder = 1 };
+            var feesCriteria = new RatingCriteria { Name = "Fees", DisplayOrder = 2 };
+
+            seedContext.Banks.Add(bank);
+            seedContext.RatingCriterias.AddRange(serviceCriteria, feesCriteria);
+            await seedContext.SaveChangesAsync();
+
+            seedContext.BankRatings.AddRange(
+                new BankRating
+                {
+                    BankId = bank.BankId,
+                    CriteriaId = serviceCriteria.CriteriaId,
+                    RatingValue = 6.0m,
+                    RatingDate = DateTime.UtcNow.AddDays(-3)
+                },
+                new BankRating
+                {
+                    BankId = bank.BankId,
+                    CriteriaId = serviceCriteria.CriteriaId,
+                    RatingValue = 8.5m,
+                    RatingDate = DateTime.UtcNow.AddDays(-1)
+                },
+                new BankRating
+                {
+                    BankId = bank.BankId,
+                    CriteriaId = feesCriteria.CriteriaId,
+                    RatingValue = 7.2m,
+                    RatingDate = DateTime.UtcNow.AddDays(-2)
+                });
+
+            await seedContext.SaveChangesAsync();
+        }
+
+        var ratings = await _sut.GetBankRatingsAsync("bank-ratings");
+
+        Assert.Equal(2, ratings.Count);
+        Assert.Contains(ratings, r => r.CriteriaName == "Service" && r.CurrentRating == 8.5m);
+        Assert.Contains(ratings, r => r.CriteriaName == "Fees" && r.CurrentRating == 7.2m);
+    }
+
+    [Fact]
+    public async Task GetOverallRatingAsync_ReturnsRoundedAverageAcrossLatestCriteriaRatings()
+    {
+        await using (var seedContext = await _factory.CreateDbContextAsync())
+        {
+            var bank = new Bank
+            {
+                BankCode = "bank-overall",
+                ViewCount = 0,
+                CreatedDate = DateTime.UtcNow
+            };
+
+            var serviceCriteria = new RatingCriteria { Name = "Service", DisplayOrder = 1 };
+            var feesCriteria = new RatingCriteria { Name = "Fees", DisplayOrder = 2 };
+
+            seedContext.Banks.Add(bank);
+            seedContext.RatingCriterias.AddRange(serviceCriteria, feesCriteria);
+            await seedContext.SaveChangesAsync();
+
+            seedContext.BankRatings.AddRange(
+                new BankRating
+                {
+                    BankId = bank.BankId,
+                    CriteriaId = serviceCriteria.CriteriaId,
+                    RatingValue = 8.555m,
+                    RatingDate = DateTime.UtcNow.AddDays(-1)
+                },
+                new BankRating
+                {
+                    BankId = bank.BankId,
+                    CriteriaId = feesCriteria.CriteriaId,
+                    RatingValue = 7.111m,
+                    RatingDate = DateTime.UtcNow.AddDays(-1)
+                });
+
+            await seedContext.SaveChangesAsync();
+        }
+
+        var overallRating = await _sut.GetOverallRatingAsync("bank-overall");
+
+        Assert.Equal(7.83m, overallRating);
+    }
+
+    [Theory]
+    [InlineData("..\\invalid")]
+    [InlineData("bank/invalid")]
+    [InlineData("")]
+    public async Task GetBankRatingsAsync_ReturnsEmpty_ForInvalidBankCode(string bankCode)
+    {
+        var ratings = await _sut.GetBankRatingsAsync(bankCode);
+
+        Assert.Empty(ratings);
+    }
+
     private sealed class StubBankDataService : IBankDataService
     {
         public Task<BankProfile?> GetBankByCodeAsync(string bankCode)

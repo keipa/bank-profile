@@ -40,7 +40,16 @@
     public string BankCode { get; set; } = string.Empty;
 
     [Parameter]
+    public string CountryCode { get; set; } = string.Empty;
+
+    [Parameter]
     public int TimeRange { get; set; } = 30;
+
+    [Parameter]
+    public int Width { get; set; } = 600;
+
+    [Parameter]
+    public int Height { get; set; } = 400;
 
     private LineChartConfig? _chartConfig;
     private Chart? _chartComponent;

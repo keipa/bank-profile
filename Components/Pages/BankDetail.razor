@@ -1,20 +1,25 @@
 @page "/{CountryCode}/{BankCode}"
-@implements IAsyncDisposable
 @using System.Text.Json
+@using System.Text
 @using BankProfiles.Web.Application.Features.BankProfiles.Services
 @using BankProfiles.Web.Application.Interfaces.Services.BankProfiles
 @using BankProfiles.Web.Application.Interfaces.Services.Localization
 @using BankProfiles.Web.Application.Interfaces.Services.Ratings
+@using BankProfiles.Web.Components.Pages.BankDetailTabs.Models
+@using BankProfiles.Web.Components.Pages.BankDetailTabs.Shared
+@using BankProfiles.Web.Components.Pages.BankDetailTabs.Tabs
 @using BankProfiles.Web.Domain.BankProfiles
 @using BankProfiles.Web.Domain.Common.Metrics
+@using Microsoft.JSInterop
 @inject ILocalizationService Localization
 @inject IBankDataService BankDataService
 @inject IRatingService RatingService
 @inject IViewCountService ViewCountService
 @inject ICountryService CountryService
 @inject IBankMetricsExtractorService MetricsExtractor
-@inject IJSRuntime JS
+@inject IJSRuntime JSRuntime
 @rendermode InteractiveServer
+@implements IAsyncDisposable
 
 <PageTitle>@_bank?.BankName ?? @Localization.GetString("page.bankDetail.pageTitle")</PageTitle>
 
@@ -31,378 +36,21 @@ else if (_bank == null)
 }
 else
 {
-    @* Aurora Mesh Background *@
     <AuroraBackground />
 
-    @* Scene Navigation Dots (left side) *@
-    <nav class="scene-dots" aria-label="Scene navigation">
-        @for (var i = 0; i < _sceneLabels.Count; i++)
-        {
-            var idx = i;
-            <button class="scene-dot @(i == _activeSceneIndex ? "active" : "")"
-                    data-label="@_sceneLabels[i]"
-                    aria-label="Go to @_sceneLabels[i]"
-                    @onclick="() => ScrollToScene(idx)"></button>
-        }
-    </nav>
+    <div id="@FitContainerId" class="bank-detail-tab-layout" style="--bank-accent: @(_bank.Theme?.AccentColor ?? "#007AFF")">
+        <BankDetailTabSidebar Tabs="_tabs"
+                              ActiveTabId="@_activeTabId"
+                              OnTabChange="SwitchTabAsync" />
 
-    @* Scene HUD (top right) *@
-    <div class="scene-hud" aria-live="polite" aria-atomic="true">
-        <span class="scene-hud-label">Scene</span>
-        <span id="scene-hud-text" class="scene-hud-counter">@(_activeSceneIndex + 1) / @_sceneLabels.Count</span>
-        <div class="scene-hud-bar-track">
-            <div id="scene-hud-bar" class="scene-hud-bar"></div>
-        </div>
-    </div>
-
-    @* Scene Scroll Container *@
-    <div class="scene-scroll-container" style="--bank-accent: @(_bank.Theme?.AccentColor ?? "#007AFF")">
-
-        @* ─── Scene 1: Hero ─── *@
-        <section class="scene scene-hero" data-scene-title="@_bank.BankName">
-            <div class="scene-inner">
-                <header class="bank-header-apple" role="banner">
-                    <h1 class="bank-name-apple">@_bank.BankName</h1>
-                    @if (!string.IsNullOrEmpty(_bank.LegalName) && _bank.LegalName != _bank.Name)
-                    {
-                        <p class="bank-legal-name">@_bank.LegalName</p>
-                    }
-                    @if (_bank.Metadata?.LastReviewed != null)
-                    {
-                        <div class="last-reviewed-compact">
-                            <i class="fas fa-check-circle"></i>
-                            Updated @GetTimeAgo(_bank.Metadata.LastReviewed.Value)
-                        </div>
-                    }
-                </header>
-
-                @* Hero Numbers Section *@
-                <div class="hero-numbers-section">
-                    <div class="bd-hero-number">@((_bank.Clients?.Total ?? 0).ToString("N0"))</div>
-                    <div class="bd-card-label">@Localization.GetString("BankDetail.TotalClients")</div>
-                </div>
-
-                @* Card Designs Widget *@
-                @if (_cardDesigns?.Count > 0)
-                {
-                    <CardDesignWidget CardDesigns="_cardDesigns" OnOpenGallery="OpenCardGallery" />
-                }
-
-                @* Overview & Ratings tiles in hero scene *@
-                @if (_groupedMetrics != null && _groupedMetrics.TryGetValue(BankMetricsExtractorService.OverviewRatingsSectionKey, out var overviewMetrics))
-                {
-                    <TileSection SectionKey="@BankMetricsExtractorService.OverviewRatingsSectionKey"
-                                 Title="@GetLocalizedSectionTitle(BankMetricsExtractorService.OverviewRatingsSectionKey)"
-                                 Metrics="@overviewMetrics"
-                                 Icon="@GetSectionIcon(BankMetricsExtractorService.OverviewRatingsSectionKey)"
-                                 ShowProgressBars="true"
-                                 BankCode="@BankCode"
-                                 AccentColor="@(_bank.Theme?.AccentColor ?? "#007AFF")" />
-                }
-            </div>
-
-            @if (HasNextScene(0))
-            {
-                <button type="button"
-                        class="scene-next-arrow"
-                        aria-label="Scroll to next section"
-                        @onclick="() => ScrollToNextScene(0)">
-                    <span class="scene-next-arrow-icon" aria-hidden="true">
-                        <i class="fas fa-chevron-down"></i>
-                        <i class="fas fa-chevron-down"></i>
-                    </span>
-                </button>
-            }
-        </section>
-
-        @* ─── Scene 2: Demo Summary ─── *@
-        <section class="scene scene-demo-summary" data-scene-title="@Localization.GetString("BankDetail.DemoSummary")">
-            <div class="scene-inner">
-                <h2 class="scene-title">@Localization.GetString("BankDetail.DemoSummary")</h2>
-                
-                <div class="bd-grid-3col">
-                    @foreach (var metric in _demoMetrics)
-                    {
-                        <div class="bd-card">
-                            <i class="fas @metric.Icon bd-card-label"></i>
-                            <p class="bd-card-value">@metric.Value</p>
-                            <p class="bd-card-label">@metric.Label</p>
-                        </div>
-                    }
-                </div>
-            </div>
-
-            @if (HasNextScene(1))
-            {
-                <button type="button"
-                        class="scene-next-arrow"
-                        aria-label="Scroll to next section"
-                        @onclick="() => ScrollToNextScene(1)">
-                    <span class="scene-next-arrow-icon" aria-hidden="true">
-                        <i class="fas fa-chevron-down"></i>
-                        <i class="fas fa-chevron-down"></i>
-                    </span>
-                </button>
-            }
-        </section>
-
-        @* ─── Scene 3: Detailed Analytics ─── *@
-        <section class="scene scene-detailed-analytics" data-scene-title="@Localization.GetString("BankDetail.DetailedAnalytics")">
-            <div class="scene-inner">
-                <h2 class="scene-title">@Localization.GetString("BankDetail.DetailedAnalytics")</h2>
-                
-                @* Rating Trend Chart *@
-                <div class="bd-card bd-mb-3">
-                    <h3 class="bd-mb-2">@Localization.GetString("BankDetail.RatingTrend")</h3>
-                    <svg viewBox="0 0 400 200" class="bd-chart">
-                        @* Simple line visualization *@
-                        @if (_ratingTrendData.Count >= 2)
-                        {
-                            var maxRating = _ratingTrendData.Max();
-                            var minRating = _ratingTrendData.Min();
-                            var range = maxRating - minRating > 0 ? maxRating - minRating : 1;
-                            var points = new List<string>();
-                            for (int i = 0; i < _ratingTrendData.Count; i++)
-                            {
-                                var x = 50 + (i * (300m / (_ratingTrendData.Count - 1)));
-                                var normalized = range > 0 ? (_ratingTrendData[i] - minRating) / range : 0.5m;
-                                var y = 180 - (normalized * 140);
-                                points.Add($"{x},{y}");
-                                <circle cx="@x" cy="@y" r="4" fill="var(--bd-status-success)" />
-                            }
-                            <polyline points="@string.Join(" ", points)" 
-                                     fill="none" 
-                                     stroke="var(--bd-status-success)" 
-                                     stroke-width="2" />
-                        }
-                    </svg>
-                </div>
-                
-                @* Client Growth Chart *@
-                <div class="bd-card">
-                    <h3 class="bd-mb-2">@Localization.GetString("BankDetail.ClientGrowth")</h3>
-                    <svg viewBox="0 0 400 200" class="bd-chart">
-                        @* Simple bar visualization *@
-                        @if (_clientGrowthData.Count > 0)
-                        {
-                            var maxClients = _clientGrowthData.Max();
-                            var barWidth = 300m / _clientGrowthData.Count;
-                            for (int i = 0; i < _clientGrowthData.Count; i++)
-                            {
-                                var height = maxClients > 0 ? (_clientGrowthData[i] * 140m / maxClients) : 0;
-                                var x = 50 + (i * barWidth);
-                                var y = 180 - height;
-                                <rect x="@x" y="@y" width="@(barWidth * 0.8m)" height="@height" 
-                                      fill="var(--bd-status-success)" opacity="0.8" />
-                            }
-                        }
-                    </svg>
-                </div>
-            </div>
-
-            @if (HasNextScene(2))
-            {
-                <button type="button"
-                        class="scene-next-arrow"
-                        aria-label="Scroll to next section"
-                        @onclick="() => ScrollToNextScene(2)">
-                    <span class="scene-next-arrow-icon" aria-hidden="true">
-                        <i class="fas fa-chevron-down"></i>
-                        <i class="fas fa-chevron-down"></i>
-                    </span>
-                </button>
-            }
-        </section>
-
-        @* ─── Scene 4: Feature Matrix ─── *@
-        <section class="scene scene-feature-matrix" data-scene-title="@Localization.GetString("page.bankDetail.featureMatrix.sectionTitle")">
-            <div class="scene-inner">
-                <div class="scene-section-header">
-                    <i class="fas fa-th scene-section-icon" aria-hidden="true"></i>
-                    <h2 class="scene-section-title">@Localization.GetString("page.bankDetail.featureMatrix.sectionTitle")</h2>
-                </div>
-                <FeatureMatrixSection Metrics="@GetFeatureMatrixMetrics()"
-                                     BankCode="@BankCode"
-                                     AccentColor="@(_bank.Theme?.AccentColor ?? "#007AFF")" />
-            </div>
-
-            @if (HasNextScene(3))
-            {
-                <button type="button"
-                        class="scene-next-arrow"
-                        aria-label="Scroll to next section"
-                        @onclick="() => ScrollToNextScene(3)">
-                    <span class="scene-next-arrow-icon" aria-hidden="true">
-                        <i class="fas fa-chevron-down"></i>
-                        <i class="fas fa-chevron-down"></i>
-                    </span>
-                </button>
-            }
-        </section>
-
-        @* ─── Scene 5: Fee Breakdown ─── *@
-        <section class="scene scene-fee-breakdown" data-scene-title="@Localization.GetString("BankDetail.FeeBreakdown")">
-            <div class="scene-inner">
-                <h2 class="scene-title">@Localization.GetString("BankDetail.FeeBreakdown")</h2>
-                
-                <div class="bd-fee-sections-grid">
-                    @foreach (var group in _groupedFees)
-                    {
-                        <div class="bd-card">
-                            <h3 class="bd-card-label">@Localization.GetString($"BankDetail.{group.Key}")</h3>
-                            @foreach (var fee in group.Value)
-                            {
-                                <div class="fee-item">
-                                    <span>@fee.Label</span>
-                                    <strong>@fee.Value</strong>
-                                </div>
-                            }
-                        </div>
-                    }
-                </div>
-                
-                @* Fee Comparison Chart *@
-                <div class="bd-card bd-mb-3">
-                    <h3 class="bd-mb-2">@Localization.GetString("BankDetail.FeeComparison")</h3>
-                    @foreach (var comparison in _feeComparisons)
-                    {
-                        <div class="fee-comparison-item">
-                            <span>@comparison.Category</span>
-                            <div class="fee-bar @comparison.Bucket.ToLower()">
-                                <span>@comparison.Bucket</span>
-                            </div>
-                        </div>
-                    }
-                </div>
-            </div>
-
-            @if (HasNextScene(4))
-            {
-                <button type="button"
-                        class="scene-next-arrow"
-                        aria-label="Scroll to next section"
-                        @onclick="() => ScrollToNextScene(4)">
-                    <span class="scene-next-arrow-icon" aria-hidden="true">
-                        <i class="fas fa-chevron-down"></i>
-                        <i class="fas fa-chevron-down"></i>
-                    </span>
-                </button>
-            }
-        </section>
-
-        @* ─── Scenes 6+: Metric Sections (Old tiles - keep for now) ─── *@
-        @if (_groupedMetrics != null)
-        {
-            var metricGroups = _groupedMetrics
-                .Where(g => g.Key != BankMetricsExtractorService.OverviewRatingsSectionKey 
-                         && g.Key != BankMetricsExtractorService.FeatureMatrixSectionKey)
-                .ToList();
-
-            @for (var metricIndex = 0; metricIndex < metricGroups.Count; metricIndex++)
-            {
-                var group = metricGroups[metricIndex];
-                var sceneIndex = metricIndex + 2; // +2 to account for hero (0) and feature matrix (1)
-
-                <section class="scene scene-metrics" data-scene-title="@GetLocalizedSectionTitle(group.Key)">
-                    <div class="scene-inner">
-                        <div class="scene-section-header">
-                            <i class="@GetSectionIcon(group.Key) scene-section-icon" aria-hidden="true"></i>
-                            <h2 class="scene-section-title">@GetLocalizedSectionTitle(group.Key)</h2>
-                        </div>
-                        <TileSection SectionKey="@group.Key"
-                                     Title=""
-                                     Metrics="@group.Value"
-                                     Icon=""
-                                     ShowProgressBars="@ShouldShowProgressBars(group.Key)"
-                                     BankCode="@BankCode"
-                                     AccentColor="@(_bank.Theme?.AccentColor ?? "#007AFF")" />
-                    </div>
-
-                    @if (HasNextScene(sceneIndex))
-                    {
-                        <button type="button"
-                                class="scene-next-arrow"
-                                aria-label="Scroll to next section"
-                                @onclick="() => ScrollToNextScene(sceneIndex)">
-                            <span class="scene-next-arrow-icon" aria-hidden="true">
-                                <i class="fas fa-chevron-down"></i>
-                                <i class="fas fa-chevron-down"></i>
-                            </span>
-                        </button>
-                    }
-                </section>
-            }
-        }
-
-        @* ─── Scene 6: Charts & Analytics ─── *@
-        <section class="scene scene-charts" data-scene-title="Charts & Analytics">
-            <div class="scene-inner">
-                <div class="scene-section-header">
-                    <i class="fas fa-chart-line scene-section-icon" aria-hidden="true"></i>
-                    <h2 class="scene-section-title">Charts & Analytics</h2>
-                </div>
-
-                <div class="charts-grid">
-                    <div class="chart-card">
-                        <ErrorBoundary>
-                            <ChildContent>
-                                <RatingChart BankCode="@BankCode" />
-                            </ChildContent>
-                            <ErrorContent>
-                                <div class="alert alert-danger">Failed to load rating chart.</div>
-                            </ErrorContent>
-                        </ErrorBoundary>
-                    </div>
-                    <div class="chart-card">
-                        <ErrorBoundary>
-                            <ChildContent>
-                                <ViewsChart BankCode="@BankCode" />
-                            </ChildContent>
-                            <ErrorContent>
-                                <div class="alert alert-danger">Failed to load view history chart.</div>
-                            </ErrorContent>
-                        </ErrorBoundary>
-                    </div>
-                </div>
-
-                @if (_bank.Transactions?.OutgoingDestinations?.Count > 0)
-                {
-                    <div class="transaction-roadmap-section mt-4">
-                        <h2 class="tile-section-header">
-                            <i class="fas fa-route section-icon"></i>
-                            @Localization.GetString("page.bankDetail.transactionRoutes.sectionTitle")
-                        </h2>
-                        <TransactionRoadmapCard OriginCountry="@_bank.HeadquartersCountry"
-                                                DestinationCountries="@_transactionDestinations"
-                                                OnOpen="OpenTransactionRoadmap" />
-                    </div>
-                }
-
-                @* Quick Actions *@
-                <div class="scene-quick-actions">
-                    <a href="/@(_bank.CountryCode ?? CountryCode)/@BankCode/rate" class="btn btn-outline-primary btn-lg">
-                        <i class="fas fa-star me-1"></i> @Localization.GetString("bank.rateThisBank")
-                    </a>
-                    @if (!string.IsNullOrEmpty(_bank.WebsiteUrl))
-                    {
-                        <a href="@_bank.WebsiteUrl" target="_blank" rel="noopener noreferrer"
-                           class="btn btn-primary btn-lg">
-                            <i class="fas fa-globe"></i> Visit Website
-                        </a>
-                    }
-                    <button type="button" class="btn btn-outline-secondary btn-lg" @onclick="ToggleBankJsonPopup">
-                        <i class="fas fa-code me-1"></i> @(_isBankJsonPopupVisible ? "Hide JSON" : "Show JSON")
-                    </button>
-                    @if (_viewCount > 0)
-                    {
-                        <div class="view-count-display">
-                            <i class="fas fa-eye"></i> @_viewCount views
-                        </div>
-                    }
-                </div>
-            </div>
-        </section>
-
+        <ErrorBoundary>
+            <BankDetailTabContainer ActiveTabId="@_activeTabId"
+                                    TransitionClass="@_tabTransitionClass"
+                                    FitDensityClass="@_fitDensityClass">
+                <DynamicComponent Type="_activeTabComponentType"
+                                  Parameters="_activeTabParameters" />
+            </BankDetailTabContainer>
+        </ErrorBoundary>
     </div>
 
     @if (_isBankJsonPopupVisible)
@@ -418,7 +66,6 @@ else
         </div>
     }
 
-    @* Metric Detail Modal *@
     <MetricDetailModal />
 
     <TransactionRoadmapModal IsVisible="@_isRoadmapModalVisible"
@@ -426,10 +73,6 @@ else
                              DestinationCountries="@_transactionDestinations"
                              OnClose="CloseTransactionRoadmapAsync" />
 
-    @* Card Designs Gallery Modal *@
-    <CardDesignGallery IsVisible="@_isCardGalleryVisible"
-                       CardDesigns="@_cardDesigns"
-                       OnClose="CloseCardGallery" />
 }
 
 <style>
@@ -539,7 +182,6 @@ else
         tab-size: 2;
     }
 
-    /* Responsive */
     @@media (max-width: 768px) {
         .bank-name-apple {
             font-size: 36px;
@@ -562,7 +204,8 @@ else
     };
 
     [Parameter] public string CountryCode { get; set; } = default!;
-    [Parameter] public string BankCode { get; set; } = "";
+    [Parameter] public string BankCode { get; set; } = string.Empty;
+
     private BankProfile? _bank;
     private CountryInfo? _countryInfo;
     private long _viewCount;
@@ -573,19 +216,24 @@ else
     private List<string> _transactionDestinations = new();
     private bool _isRoadmapModalVisible;
     private bool _isBankJsonPopupVisible;
-    private bool _isCardGalleryVisible;
-    private List<CardDesign>? _cardDesigns;
     private string _bankSerializedJson = string.Empty;
-    private int _activeSceneIndex;
-    private DotNetObjectReference<BankDetail>? _sceneRef;
-    private List<string> _sceneLabels = new();
     private List<DemoMetric> _demoMetrics = new();
     private List<int> _clientGrowthData = new();
-    private List<int> _branchHistoryData = new();
     private List<decimal> _ratingTrendData = new();
-    private List<FeatureStatus> _featureStatuses = new();
     private Dictionary<string, List<FeeItem>> _groupedFees = new();
     private List<FeeComparison> _feeComparisons = new();
+    private List<BankDetailMetricSection> _additionalMetricSections = new();
+
+    private List<BankDetailTabDefinition> _tabs = new();
+    private string _activeTabId = "hero";
+    private Type _activeTabComponentType = typeof(BankDetailHeroTab);
+    private Dictionary<string, object?> _activeTabParameters = new();
+    private bool _isTabTransitioning;
+    private string _tabTransitionClass = "tab-enter";
+    private string _fitDensityClass = "fit-compact";
+    private DotNetObjectReference<BankDetail>? _fitDotNetRef;
+    private bool _fitInitialized;
+    private const string FitContainerId = "bank-detail-fit-root";
 
     protected override async Task OnInitializedAsync()
     {
@@ -598,37 +246,192 @@ else
             var ratings = await RatingService.GetBankRatingsAsync(BankCode);
             _totalRatings = ratings.Count;
 
-            // Extract metrics for tiles
             _groupedMetrics = MetricsExtractor.ExtractMetrics(_bank);
             BuildTransactionDestinations(_bank);
-            BuildSceneLabels();
-            BuildCardDesigns();
             _demoMetrics = GetDemoSummaryMetrics();
             _clientGrowthData = GenerateMockHistoricalData(_bank.Clients?.Total ?? 0, 5);
-            _branchHistoryData = GenerateMockHistoricalData(_bank.Branches?.Count ?? 0, 5);
             _ratingTrendData = GenerateMockHistoricalDataDecimal((decimal)(_bank.Ratings?.Overall ?? 0.0), 5);
-            _featureStatuses = GetStandardFeatureStatuses();
             _groupedFees = GetGroupedFees();
             _feeComparisons = CalculateFeeComparisonData();
+            _additionalMetricSections = BuildAdditionalMetricSections();
             _bankSerializedJson = JsonSerializer.Serialize(_bank, BankJsonSerializerOptions);
 
-            // Set default language based on country if no preference exists
+            BuildTabs();
+            _activeTabParameters = BuildTabParameters(_activeTabId);
+
             await SetDefaultLanguageIfNeededAsync();
         }
         _loading = false;
     }
 
-    private void BuildSceneLabels()
+    private void BuildTabs()
     {
-        _sceneLabels = new List<string>
+        _tabs = new List<BankDetailTabDefinition>
         {
-            _bank?.BankName ?? "Overview",                                  // Scene 0: Hero
-            Localization.GetString("BankDetail.DemoSummary"),               // Scene 1
-            Localization.GetString("BankDetail.DetailedAnalytics"),         // Scene 2
-            Localization.GetString("page.bankDetail.featureMatrix.sectionTitle"), // Scene 3 (reverted)
-            Localization.GetString("BankDetail.FeeBreakdown"),              // Scene 4
-            "Charts & Analytics"                                            // Scene 5 (keep existing)
+            new("hero", "fas fa-house", _bank?.BankName ?? "Overview", typeof(BankDetailHeroTab)),
+            new("demo", "fas fa-table-cells-large", Localization.GetString("BankDetail.DemoSummary"), typeof(BankDetailDemoSummaryTab)),
+            new("analytics", "fas fa-chart-area", Localization.GetString("BankDetail.DetailedAnalytics"), typeof(BankDetailDetailedAnalyticsTab)),
+            new("features", "fas fa-th", Localization.GetString("page.bankDetail.featureMatrix.sectionTitle"), typeof(BankDetailFeatureMatrixTab)),
+            new("fee", "fas fa-money-bill-wave", Localization.GetString("BankDetail.FeeBreakdown"), typeof(BankDetailFeeBreakdownTab)),
+            new("charts", "fas fa-chart-line", "Charts & Analytics", typeof(BankDetailChartsTab))
         };
+
+        var activeTab = _tabs.FirstOrDefault(t => t.Id == _activeTabId) ?? _tabs[0];
+        _activeTabId = activeTab.Id;
+        _activeTabComponentType = activeTab.ComponentType;
+    }
+
+    private Dictionary<string, object?> BuildTabParameters(string tabId)
+    {
+        if (_bank == null)
+        {
+            return new Dictionary<string, object?>();
+        }
+
+        var accentColor = _bank.Theme?.AccentColor ?? "#007AFF";
+        return tabId switch
+        {
+            "hero" => new Dictionary<string, object?>
+            {
+                ["Bank"] = _bank
+            },
+            "demo" => new Dictionary<string, object?>
+            {
+                ["DemoMetrics"] = _demoMetrics
+            },
+            "analytics" => new Dictionary<string, object?>
+            {
+                ["RatingTrendData"] = _ratingTrendData,
+                ["ClientGrowthData"] = _clientGrowthData,
+                ["AdditionalSections"] = _additionalMetricSections,
+                ["BankCode"] = BankCode,
+                ["AccentColor"] = accentColor
+            },
+            "features" => new Dictionary<string, object?>
+            {
+                ["Metrics"] = GetFeatureMatrixMetrics(),
+                ["BankCode"] = BankCode,
+                ["AccentColor"] = accentColor
+            },
+            "fee" => new Dictionary<string, object?>
+            {
+                ["GroupedFees"] = _groupedFees,
+                ["FeeComparisons"] = _feeComparisons
+            },
+            "charts" => new Dictionary<string, object?>
+            {
+                ["Bank"] = _bank,
+                ["BankCode"] = BankCode,
+                ["CountryCode"] = CountryCode,
+                ["TransactionDestinations"] = _transactionDestinations,
+                ["ViewCount"] = _viewCount,
+                ["IsBankJsonPopupVisible"] = _isBankJsonPopupVisible,
+                ["OnOpenTransactionRoadmap"] = EventCallback.Factory.Create(this, OpenTransactionRoadmap),
+                ["OnToggleBankJsonPopup"] = EventCallback.Factory.Create(this, ToggleBankJsonPopup)
+            },
+            _ => new Dictionary<string, object?>()
+        };
+    }
+
+    private async Task SwitchTabAsync(string tabId)
+    {
+        if (_isTabTransitioning || tabId == _activeTabId)
+        {
+            return;
+        }
+
+        var tab = _tabs.FirstOrDefault(x => x.Id == tabId);
+        if (tab == null)
+        {
+            return;
+        }
+
+        _isTabTransitioning = true;
+        _tabTransitionClass = "tab-leave";
+        StateHasChanged();
+        await Task.Delay(180);
+
+        _activeTabId = tab.Id;
+        _activeTabComponentType = tab.ComponentType;
+        _activeTabParameters = BuildTabParameters(tab.Id);
+        _tabTransitionClass = "tab-enter";
+        _isTabTransitioning = false;
+        StateHasChanged();
+        await RefreshFitDensityAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && _bank != null)
+        {
+            await ViewCountService.IncrementViewCountAsync(BankCode);
+            _viewCount = await ViewCountService.GetViewCountAsync(BankCode);
+            _activeTabParameters = BuildTabParameters(_activeTabId);
+
+            _fitDotNetRef = DotNetObjectReference.Create(this);
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("bankDetailFit.initialize", FitContainerId, _fitDotNetRef);
+                _fitInitialized = true;
+            }
+            catch (JSDisconnectedException)
+            {
+                _fitDotNetRef.Dispose();
+                _fitDotNetRef = null;
+            }
+            catch (JSException)
+            {
+                _fitDotNetRef.Dispose();
+                _fitDotNetRef = null;
+            }
+            StateHasChanged();
+        }
+
+        if (_fitInitialized && _bank != null)
+        {
+            await RefreshFitDensityAsync();
+        }
+    }
+
+    [JSInvokable]
+    public Task OnFitDensityChanged(string densityClass)
+    {
+        var nextDensityClass = densityClass == "fit-mobile" ? string.Empty : densityClass;
+        if (string.Equals(_fitDensityClass, nextDensityClass, StringComparison.Ordinal))
+        {
+            return Task.CompletedTask;
+        }
+
+        _fitDensityClass = nextDensityClass;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private async Task RefreshFitDensityAsync()
+    {
+        if (!_fitInitialized)
+        {
+            return;
+        }
+
+        await JSRuntime.InvokeVoidAsync("bankDetailFit.refresh", FitContainerId);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_fitInitialized)
+        {
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("bankDetailFit.dispose");
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+
+        _fitDotNetRef?.Dispose();
+        _fitDotNetRef = null;
+        _fitInitialized = false;
     }
 
     private async Task SetDefaultLanguageIfNeededAsync()
@@ -656,119 +459,40 @@ else
         }
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private string GetSectionIcon(string sectionKey) => sectionKey switch
     {
-        if (firstRender && _bank != null)
-        {
-            await ViewCountService.IncrementViewCountAsync(BankCode);
-            _viewCount = await ViewCountService.GetViewCountAsync(BankCode);
+        BankMetricsExtractorService.OverviewRatingsSectionKey => "fas fa-star",
+        BankMetricsExtractorService.SystemsCurrenciesSectionKey => "fas fa-cog",
+        BankMetricsExtractorService.FeesCommissionsSectionKey => "fas fa-dollar-sign",
+        BankMetricsExtractorService.ComplianceRiskSectionKey => "fas fa-shield-alt",
+        BankMetricsExtractorService.DigitalSupportSectionKey => "fas fa-mobile-alt",
+        BankMetricsExtractorService.ProductsServicesSectionKey => "fas fa-briefcase",
+        _ => "fas fa-info-circle"
+    };
 
-            // Initialize scene scroll tracking
-            _sceneRef = DotNetObjectReference.Create(this);
-            try
-            {
-                await JS.InvokeVoidAsync("sceneScroll.initialize", _sceneRef);
-            }
-            catch (JSException)
-            {
-                // Scene scroll init may fail during prerender
-            }
+    private bool ShouldShowProgressBars(string sectionKey) =>
+        sectionKey.Equals(BankMetricsExtractorService.OverviewRatingsSectionKey, StringComparison.Ordinal);
 
-            StateHasChanged();
-        }
-    }
+    private string GetLocalizedSectionTitle(string sectionKey) =>
+        Localization.GetString($"metric.section.{sectionKey}");
 
-    [JSInvokable]
-    public Task OnActiveSceneChanged(int index)
+    private List<BankDetailMetricSection> BuildAdditionalMetricSections()
     {
-        if (_activeSceneIndex != index)
+        if (_groupedMetrics == null)
         {
-            _activeSceneIndex = index;
-            StateHasChanged();
+            return new List<BankDetailMetricSection>();
         }
-        return Task.CompletedTask;
-    }
 
-    private async Task ScrollToScene(int index)
-    {
-        try
-        {
-            await JS.InvokeVoidAsync("sceneScroll.scrollToScene", index);
-        }
-        catch (JSException)
-        {
-            // Ignore if JS not ready
-        }
-    }
-
-    private bool HasNextScene(int sceneIndex)
-    {
-        return sceneIndex >= 0 && sceneIndex < _sceneLabels.Count - 1;
-    }
-
-    private Task ScrollToNextScene(int currentSceneIndex)
-    {
-        return HasNextScene(currentSceneIndex)
-            ? ScrollToScene(currentSceneIndex + 1)
-            : Task.CompletedTask;
-    }
-
-    private string GetTimeAgo(DateTime date)
-    {
-        var now = DateTime.UtcNow;
-        var diff = now - date;
-
-        if (diff.TotalDays < 1)
-        {
-            if (diff.TotalHours < 1)
-                return "less than an hour ago";
-            var hours = (int)diff.TotalHours;
-            return hours == 1 ? "1 hour ago" : $"{hours} hours ago";
-        }
-        else if (diff.TotalDays < 7)
-        {
-            var days = (int)diff.TotalDays;
-            return days == 1 ? "1 day ago" : $"{days} days ago";
-        }
-        else if (diff.TotalDays < 30)
-        {
-            var weeks = (int)(diff.TotalDays / 7);
-            return weeks == 1 ? "1 week ago" : $"{weeks} weeks ago";
-        }
-        else if (diff.TotalDays < 365)
-        {
-            var months = (int)(diff.TotalDays / 30);
-            return months == 1 ? "1 month ago" : $"{months} months ago";
-        }
-        else
-        {
-            var years = (int)(diff.TotalDays / 365);
-            return years == 1 ? "1 year ago" : $"{years} years ago";
-        }
-    }
-
-    private string GetSectionIcon(string sectionKey)
-    {
-        return sectionKey switch
-        {
-            BankMetricsExtractorService.OverviewRatingsSectionKey => "fas fa-star",
-            BankMetricsExtractorService.SystemsCurrenciesSectionKey => "fas fa-cog",
-            BankMetricsExtractorService.FeesCommissionsSectionKey => "fas fa-dollar-sign",
-            BankMetricsExtractorService.ComplianceRiskSectionKey => "fas fa-shield-alt",
-            BankMetricsExtractorService.DigitalSupportSectionKey => "fas fa-mobile-alt",
-            BankMetricsExtractorService.ProductsServicesSectionKey => "fas fa-briefcase",
-            _ => "fas fa-info-circle"
-        };
-    }
-
-    private bool ShouldShowProgressBars(string sectionKey)
-    {
-        return sectionKey.Equals(BankMetricsExtractorService.OverviewRatingsSectionKey, StringComparison.Ordinal);
-    }
-
-    private string GetLocalizedSectionTitle(string sectionKey)
-    {
-        return Localization.GetString($"metric.section.{sectionKey}");
+        return _groupedMetrics
+            .Where(group => !group.Key.Equals(BankMetricsExtractorService.OverviewRatingsSectionKey, StringComparison.Ordinal)
+                && !group.Key.Equals(BankMetricsExtractorService.FeatureMatrixSectionKey, StringComparison.Ordinal))
+            .Select(group => new BankDetailMetricSection(
+                group.Key,
+                GetLocalizedSectionTitle(group.Key),
+                GetSectionIcon(group.Key),
+                group.Value,
+                ShouldShowProgressBars(group.Key)))
+            .ToList();
     }
 
     private void BuildTransactionDestinations(BankProfile bank)
@@ -798,90 +522,48 @@ else
     private Task ToggleBankJsonPopup()
     {
         _isBankJsonPopupVisible = !_isBankJsonPopupVisible;
+        _activeTabParameters = BuildTabParameters(_activeTabId);
         return Task.CompletedTask;
     }
 
     private Task CloseBankJsonPopup()
     {
         _isBankJsonPopupVisible = false;
+        _activeTabParameters = BuildTabParameters(_activeTabId);
         return Task.CompletedTask;
     }
-
-    private void BuildCardDesigns()
-    {
-        // Use card designs from bank data, or provide placeholder data
-        _cardDesigns = _bank?.CardDesigns?.Count > 0
-            ? _bank.CardDesigns
-            : new List<CardDesign>
-            {
-                new() { ImageUrl = "images/card-placeholder.png", Name = "Classic Card" },
-                new() { ImageUrl = "images/card-placeholder.png", Name = "Premium Card" },
-                new() { ImageUrl = "images/card-placeholder.png", Name = "Vertical Card", IsVertical = true },
-            };
-    }
-
-    private Task OpenCardGallery()
-    {
-        _isCardGalleryVisible = true;
-        return Task.CompletedTask;
-    }
-
-    private Task CloseCardGallery()
-    {
-        _isCardGalleryVisible = false;
-        return Task.CompletedTask;
-    }
-
-    // ====================================
-    // Helper Methods for New Scenes
-    // ====================================
 
     private List<DemoMetric> GetDemoSummaryMetrics()
     {
-        if (_bank == null) return new List<DemoMetric>();
-        
+        if (_bank == null)
+        {
+            return new List<DemoMetric>();
+        }
+
         return new List<DemoMetric>
         {
-            new DemoMetric
-            {
-                Label = Localization.GetString("BankDetail.CardSystems"),
-                Value = _bank.Systems?.CardSystems != null && _bank.Systems.CardSystems.Any()
+            new(Localization.GetString("BankDetail.CardSystems"),
+                _bank.Systems?.CardSystems != null && _bank.Systems.CardSystems.Any()
                     ? string.Join(", ", _bank.Systems.CardSystems)
                     : "N/A",
-                Icon = "fa-credit-card"
-            },
-            new DemoMetric
-            {
-                Label = Localization.GetString("BankDetail.Currencies"),
-                Value = "USD, EUR, GBP", // Mock data - no currencies field in domain model
-                Icon = "fa-coins"
-            },
-            new DemoMetric
-            {
-                Label = Localization.GetString("BankDetail.Branches"),
-                Value = _bank.Branches?.Count.ToString() ?? "N/A",
-                Icon = "fa-building"
-            },
-            new DemoMetric
-            {
-                Label = Localization.GetString("BankDetail.IncomingCommission"),
-                Value = _bank.Fees?.Commissions?.IncomingDomesticPercent != null
+                "fas fa-credit-card"),
+            new(Localization.GetString("BankDetail.Currencies"),
+                "USD, EUR, GBP",
+                "fas fa-coins"),
+            new(Localization.GetString("BankDetail.Branches"),
+                _bank.Branches?.Count.ToString() ?? "N/A",
+                "fas fa-building"),
+            new(Localization.GetString("BankDetail.IncomingCommission"),
+                _bank.Fees?.Commissions?.IncomingDomesticPercent != null
                     ? $"{_bank.Fees.Commissions.IncomingDomesticPercent:F1}%"
                     : "N/A",
-                Icon = "fa-arrow-down"
-            },
-            new DemoMetric
-            {
-                Label = Localization.GetString("BankDetail.SwiftAvailable"),
-                Value = _bank.Systems?.SwiftAvailable == true ? "Available" : "Unavailable",
-                Icon = "fa-globe"
-            },
-            new DemoMetric
-            {
-                Label = Localization.GetString("BankDetail.OnlineBanking"),
-                Value = _bank.DigitalChannels?.WebBanking == true ? "iOS, Android, Web" : "N/A",
-                Icon = "fa-mobile-screen"
-            }
+                "fas fa-arrow-down"),
+            new(Localization.GetString("BankDetail.SwiftAvailable"),
+                _bank.Systems?.SwiftAvailable == true ? "Available" : "Unavailable",
+                "fas fa-globe"),
+            new(Localization.GetString("BankDetail.OnlineBanking"),
+                _bank.DigitalChannels?.WebBanking == true ? "iOS, Android, Web" : "N/A",
+                "fas fa-mobile-screen")
         };
     }
 
@@ -890,20 +572,18 @@ else
         var random = new Random();
         var data = new List<int>();
         var value = currentValue;
-        
-        // Generate backwards with downward trend and random variation
-        for (int i = dataPoints - 1; i >= 0; i--)
+
+        for (var i = dataPoints - 1; i >= 0; i--)
         {
             data.Insert(0, value);
-            
+
             if (i > 0)
             {
-                // Apply 5-15% reduction with random variation
                 var reductionPercent = 0.05 + (random.NextDouble() * 0.10);
                 value = (int)(value * (1 - reductionPercent));
             }
         }
-        
+
         return data;
     }
 
@@ -912,175 +592,404 @@ else
         var random = new Random();
         var data = new List<decimal>();
         var value = currentValue;
-        
-        // Generate backwards with slight downward trend
-        for (int i = dataPoints - 1; i >= 0; i--)
+
+        for (var i = dataPoints - 1; i >= 0; i--)
         {
             data.Insert(0, value);
-            
+
             if (i > 0)
             {
-                // Apply small reduction with random variation
                 var reductionPercent = (decimal)(0.02 + (random.NextDouble() * 0.08));
                 value = value * (1 - reductionPercent);
             }
         }
-        
+
         return data;
     }
 
     private List<FeatureStatus> GetStandardFeatureStatuses()
     {
-        if (_bank == null) return new List<FeatureStatus>();
-        
+        if (_bank == null)
+        {
+            return new List<FeatureStatus>();
+        }
+
+        var featureLookup = BuildFeatureLookup(_bank.Features);
+        var statuses = GetLegacyFeatureStatuses();
+        statuses.AddRange(GetExtendedFeatureStatuses(featureLookup));
+
+        return statuses;
+    }
+
+    private List<FeatureStatus> GetLegacyFeatureStatuses()
+    {
         return new List<FeatureStatus>
         {
-            new("SWIFT", _bank.Systems?.SwiftAvailable == true ? "available" : (_bank.Systems == null ? "unknown" : "unavailable"), "fas fa-exchange-alt"),
-            new("SEPA", _bank.Systems?.SepaAvailable == true ? "available" : (_bank.Systems == null ? "unknown" : "unavailable"), "fas fa-euro-sign"),
-            new("IBAN", _bank.Systems?.IbanSupported == true ? "available" : (_bank.Systems == null ? "unknown" : "unavailable"), "fas fa-hashtag"),
-            new("Visa", _bank.Systems?.CardSystems?.Contains("visa") == true ? "available" : "unknown", "fab fa-cc-visa"),
-            new("Mastercard", _bank.Systems?.CardSystems?.Contains("mastercard") == true ? "available" : "unknown", "fab fa-cc-mastercard"),
-            new("Apple Pay", _bank.DigitalChannels?.Ios == true ? "partial" : "unknown", "fab fa-apple"),
-            new("Google Pay", _bank.DigitalChannels?.Android == true ? "partial" : "unknown", "fab fa-google"),
-            new("Multi-Currency", "available", "fas fa-coins"), // Mock - no currencies list field
-            new("Loan Support", _bank.Products?.Loans == true ? "available" : "unknown", "fas fa-hand-holding-usd"),
-            new("Mortgage", _bank.Products?.Mortgages == true ? "available" : "unknown", "fas fa-home"),
-            new("Savings Account", _bank.Products?.Savings == true ? "available" : "unknown", "fas fa-piggy-bank"),
-            new("Investment Tools", _bank.Products?.InvestmentTools == true ? "available" : "unknown", "fas fa-chart-line"),
-            new("Branch Network", _bank.Branches?.Count > 0 ? "available" : "unknown", "fas fa-building"),
-            new("ATM Network", _bank.Branches?.AtmCount > 0 ? "available" : "unknown", "fas fa-money-bill"),
-            new("Online Banking", _bank.DigitalChannels?.WebBanking == true ? "available" : "unknown", "fas fa-laptop"),
-            new("Mobile App", _bank.DigitalChannels?.MobileApp == true ? "available" : "unknown", "fas fa-mobile-alt"),
-            new("Card Issuing", _bank.Systems?.CardSystems?.Any() == true ? "available" : "unknown", "fas fa-credit-card"),
-            new("FATCA Compliant", _bank.Compliance?.FATCA == true ? "available" : "unknown", "fas fa-shield-alt"),
-            new("CRS Compliant", _bank.Compliance?.CRS == true ? "available" : "unknown", "fas fa-globe"),
-            new("Joint Accounts", "unknown", "fas fa-users"), // Mock - no field for joint accounts
-            new("Business Accounts", _bank.Clients?.Business > 0 ? "available" : "unknown", "fas fa-briefcase"),
-            new("Cross-Border Payments", "unknown", "fas fa-plane"), // Mock - transactions only has OutgoingDestinations
-            new("Instant Transfers", _bank.Systems?.InstantTransfers == true ? "available" : "unknown", "fas fa-bolt"),
-            new("Scheduled Payments", "unknown", "fas fa-calendar-alt"), // Mock - no recurring payments field
-            new("E-Signature", "unknown", "fas fa-file-signature"), // Mock - no e-signature field
-            new("24/7 Support", "unknown", "fas fa-headset"), // Mock - no support field
-            new("Premium Support", "unknown", "fas fa-crown"), // Mock
-            new("Trade Finance", _bank.Products?.TradeFinance == true ? "available" : "unknown", "fas fa-ship"),
-            new("Private Banking", _bank.Clients?.PrivateBanking > 0 ? "partial" : "unknown", "fas fa-user-tie"),
-            new("Escrow Services", _bank.Products?.Escrow == true ? "available" : "unknown", "fas fa-lock")
+            new("SWIFT", _bank?.Systems == null ? "unknown" : ToAvailabilityStatus(_bank.Systems.SwiftAvailable), "fas fa-exchange-alt"),
+            new("SEPA", _bank?.Systems == null ? "unknown" : ToAvailabilityStatus(_bank.Systems.SepaAvailable), "fas fa-euro-sign"),
+            new("IBAN", _bank?.Systems == null ? "unknown" : ToAvailabilityStatus(_bank.Systems.IbanSupported), "fas fa-hashtag"),
+            new("Visa", ContainsCardSystem(_bank?.Systems?.CardSystems, "visa") ? "available" : "unknown", "fab fa-cc-visa"),
+            new("Mastercard", ContainsCardSystem(_bank?.Systems?.CardSystems, "mastercard") ? "available" : "unknown", "fab fa-cc-mastercard"),
+            new("Apple Pay", ToPartialStatus(_bank?.DigitalChannels?.Ios == true), "fab fa-apple"),
+            new("Google Pay", ToPartialStatus(_bank?.DigitalChannels?.Android == true), "fab fa-google"),
+            new("Multi-Currency", "available", "fas fa-coins"),
+            new("Loan Support", ToLegacyKnownStatus(_bank?.Products?.Loans), "fas fa-hand-holding-usd"),
+            new("Mortgage", ToLegacyKnownStatus(_bank?.Products?.Mortgages), "fas fa-home"),
+            new("Savings Account", ToLegacyKnownStatus(_bank?.Products?.Savings), "fas fa-piggy-bank"),
+            new("Investment Tools", ToLegacyKnownStatus(_bank?.Products?.InvestmentTools), "fas fa-chart-line"),
+            new("Branch Network", ToLegacyPresenceStatus(_bank?.Branches?.Count), "fas fa-building"),
+            new("ATM Network", ToLegacyPresenceStatus(_bank?.Branches?.AtmCount), "fas fa-money-bill"),
+            new("Online Banking", ToLegacyKnownStatus(_bank?.DigitalChannels?.WebBanking), "fas fa-laptop"),
+            new("Mobile App", ToLegacyKnownStatus(_bank?.DigitalChannels?.MobileApp), "fas fa-mobile-alt"),
+            new("Card Issuing", _bank?.Systems?.CardSystems?.Any() == true ? "available" : "unknown", "fas fa-credit-card"),
+            new("FATCA Compliant", ToLegacyKnownStatus(_bank?.Compliance?.FATCA), "fas fa-shield-alt"),
+            new("CRS Compliant", ToLegacyKnownStatus(_bank?.Compliance?.CRS), "fas fa-globe"),
+            new("Joint Accounts", "unknown", "fas fa-users"),
+            new("Business Accounts", ToLegacyPresenceStatus(_bank?.Clients?.Business), "fas fa-briefcase"),
+            new("Cross-Border Payments", "unknown", "fas fa-plane"),
+            new("Instant Transfers", ToLegacyKnownStatus(_bank?.Systems?.InstantTransfers), "fas fa-bolt"),
+            new("Scheduled Payments", "unknown", "fas fa-calendar-alt"),
+            new("E-Signature", "unknown", "fas fa-file-signature"),
+            new("24/7 Support", "unknown", "fas fa-headset"),
+            new("Premium Support", "unknown", "fas fa-crown"),
+            new("Trade Finance", ToLegacyKnownStatus(_bank?.Products?.TradeFinance), "fas fa-ship"),
+            new("Private Banking", ToPartialStatus(_bank?.Clients?.PrivateBanking > 0), "fas fa-user-tie"),
+            new("Escrow Services", ToLegacyKnownStatus(_bank?.Products?.Escrow), "fas fa-lock")
         };
+    }
+
+    private List<FeatureStatus> GetExtendedFeatureStatuses(ISet<string> featureLookup)
+    {
+        return new List<FeatureStatus>
+        {
+            new("Virtual Cards", ToFeatureStatus(featureLookup, "virtual-cards"), "fas fa-clone"),
+            new("Disposable Cards", ToFeatureStatus(featureLookup, "disposable-cards"), "fas fa-trash-alt"),
+            new("Biometric Login", ToStatusWithFeatureFallback(ToAvailabilityStatus(_bank?.DigitalChannels?.BiometricLogin), featureLookup, "biometric-login"), "fas fa-fingerprint"),
+            new("Card Freezing", ToFeatureStatus(featureLookup, "card-freezing"), "fas fa-snowflake"),
+            new("Spending Analytics", ToFeatureStatus(featureLookup, "spending-analytics"), "fas fa-chart-pie"),
+            new("QR Code Payments", ToFeatureStatus(featureLookup, "qr-code-payments"), "fas fa-qrcode"),
+            new("P2P Phone Payments", ToFeatureStatus(featureLookup, "p2p-phone-payments"), "fas fa-mobile"),
+            new("Wearable Payments", ToFeatureStatus(featureLookup, "wearable-payments"), "fas fa-watch"),
+            new("Subscription Manager", ToFeatureStatus(featureLookup, "subscription-manager"), "fas fa-sync"),
+            new("Open Banking API", ToStatusWithFeatureFallback(ToAvailabilityStatus(_bank?.DigitalChannels?.ApiAccess), featureLookup, "open-banking-api"), "fas fa-plug"),
+            new("Mobile Check Deposit", ToStatusFromParentCapability(_bank?.DigitalChannels?.MobileApp, featureLookup, "mobile-check-deposit"), "fas fa-camera"),
+            new("In-App Notary", ToFeatureStatus(featureLookup, "in-app-notary"), "fas fa-stamp"),
+
+            new("SWIFT gpi", ToStatusWithFeatureFallback(_bank?.Systems == null ? "unknown" : ToAvailabilityStatus(_bank.Systems.SwiftAvailable), featureLookup, "swift-gpi"), "fas fa-shipping-fast"),
+            new("Multi-currency IBAN", ToStatusWithFeatureFallback(ToCombinedAvailabilityStatus(_bank?.Systems == null ? (bool?)null : _bank.Systems.IbanSupported, _bank?.Currencies?.MultiCurrencyAccounts), featureLookup, "multi-currency-iban"), "fas fa-globe-americas"),
+            new("Bulk Payments", ToFeatureStatus(featureLookup, "bulk-payments"), "fas fa-layer-group"),
+            new("Direct Debits", ToFeatureStatus(featureLookup, "direct-debits"), "fas fa-file-invoice-dollar"),
+            new("FX Forward Contracts", ToFeatureStatus(featureLookup, "fx-forward-contracts"), "fas fa-clock"),
+            new("Real-time FX Rates", ToFeatureStatus(featureLookup, "real-time-fx-rates"), "fas fa-bolt"),
+            new("Local Clearing Access", ToStatusWithFeatureFallback(ToAvailabilityStatus(_bank?.Systems?.LocalClearing), featureLookup, "local-clearing-access"), "fas fa-network-wired"),
+            new("Payment Links", ToFeatureStatus(featureLookup, "payment-links"), "fas fa-link"),
+            new("Request for Payment", ToFeatureStatus(featureLookup, "request-for-payment"), "fas fa-hand-holding-dollar"),
+            new("Cross-Border FX Hedging", ToFeatureStatus(featureLookup, "cross-border-fx-hedging"), "fas fa-shield-alt"),
+
+            new("3D Secure 2.0", ToFeatureStatus(featureLookup, "3d-secure-2-0"), "fas fa-user-shield"),
+            new("Geo-fencing", ToFeatureStatus(featureLookup, "geo-fencing"), "fas fa-map-marked-alt"),
+            new("Custom Spend Limits", ToFeatureStatus(featureLookup, "custom-spend-limits"), "fas fa-sliders-h"),
+            new("Deposit Insurance", ToStatusWithFeatureFallback(ToAvailabilityStatus(_bank?.Compliance?.DepositInsurance), featureLookup, "deposit-insurance"), "fas fa-umbrella"),
+            new("Real-time Fraud Alerts", ToStatusWithFeatureFallback(ToAvailabilityStatus(_bank?.DigitalChannels?.PushNotifications), featureLookup, "real-time-fraud-alerts"), "fas fa-exclamation-triangle"),
+            new("Secure Messaging", ToFeatureStatus(featureLookup, "secure-messaging"), "fas fa-user-lock"),
+            new("Transaction Whitelisting", ToFeatureStatus(featureLookup, "transaction-whitelisting"), "fas fa-list-check"),
+            new("Identity Theft Protection", ToFeatureStatus(featureLookup, "identity-theft-protection"), "fas fa-id-card-alt"),
+            new("SOC2/ISO 27001", ToFeatureStatus(featureLookup, "soc2-iso-27001"), "fas fa-certificate"),
+            new("AML Automated Screening", ToFeatureStatus(featureLookup, "aml-automated-screening"), "fas fa-magnifying-glass-chart"),
+
+            new("Overdraft Protection", ToFeatureStatus(featureLookup, "overdraft-protection"), "fas fa-life-ring"),
+            new("Credit Score Tracking", ToFeatureStatus(featureLookup, "credit-score-tracking"), "fas fa-gauge-high"),
+            new("BNPL (Buy Now Pay Later)", ToFeatureStatus(featureLookup, "bnpl-buy-now-pay-later", "bnpl"), "fas fa-calendar-plus"),
+            new("Instant Credit Line", ToFeatureStatus(featureLookup, "instant-credit-line"), "fas fa-bolt-lightning"),
+            new("Car Loans", ToStatusFromParentCapability(_bank?.Products?.Loans, featureLookup, "car-loans"), "fas fa-car"),
+            new("Asset-based Lending", ToStatusFromParentCapability(_bank?.Products?.Loans, featureLookup, "asset-based-lending"), "fas fa-gem"),
+            new("Debt Consolidation", ToStatusFromParentCapability(_bank?.Products?.Loans, featureLookup, "debt-consolidation"), "fas fa-object-group"),
+            new("Student Loan Refinancing", ToStatusFromParentCapability(_bank?.Products?.Loans, featureLookup, "student-loan-refinancing"), "fas fa-graduation-cap"),
+
+            new("Robo-Advisory", ToStatusWithFeatureFallback(ToAvailabilityStatus(_bank?.Products?.InvestmentTools), featureLookup, "robo-advisory"), "fas fa-robot"),
+            new("Fractional Shares", ToStatusFromParentCapability(_bank?.Products?.InvestmentTools, featureLookup, "fractional-shares"), "fas fa-pie-chart"),
+            new("Crypto Integration", ToStatusWithFeatureFallback(GetCryptoIntegrationStatus(_bank?.Systems?.CryptoExposure), featureLookup, "crypto-integration"), "fab fa-bitcoin"),
+            new("Precious Metals", ToStatusFromParentCapability(_bank?.Products?.InvestmentTools, featureLookup, "precious-metals"), "fas fa-coins"),
+            new("Savings Goals", ToStatusFromParentCapability(_bank?.Products?.Savings, featureLookup, "savings-goals"), "fas fa-bullseye"),
+            new("Dividend Tracking", ToStatusFromParentCapability(_bank?.Products?.InvestmentTools, featureLookup, "dividend-tracking"), "fas fa-arrow-trend-up"),
+            new("Tax-Loss Harvesting", ToStatusFromParentCapability(_bank?.Products?.InvestmentTools, featureLookup, "tax-loss-harvesting"), "fas fa-scissors"),
+            new("ESG Portfolios", ToStatusFromParentCapability(_bank?.Products?.InvestmentTools, featureLookup, "esg-portfolios"), "fas fa-leaf"),
+
+            new("Multi-user Permissions", ToFeatureStatus(featureLookup, "multi-user-permissions"), "fas fa-user-gear"),
+            new("Payroll Integration", ToStatusWithFeatureFallback(ToAvailabilityStatus(_bank?.Products?.Payroll), featureLookup, "payroll-integration"), "fas fa-people-group"),
+            new("Accounting Sync", ToFeatureStatus(featureLookup, "accounting-sync"), "fas fa-book"),
+            new("Merchant POS Services", ToStatusWithFeatureFallback(ToAvailabilityStatus(_bank?.Products?.MerchantAcquiring), featureLookup, "merchant-pos-services"), "fas fa-cash-register"),
+            new("Corporate Expense Management", ToStatusFromParentCapability(_bank?.Products?.Cards, featureLookup, "corporate-expense-management"), "fas fa-receipt"),
+            new("VAT/Tax Calculators", ToFeatureStatus(featureLookup, "vat-tax-calculators"), "fas fa-calculator"),
+            new("Liquidity Management", ToStatusFromClientCount(_bank?.Clients?.Corporate, featureLookup, "liquidity-management"), "fas fa-water"),
+
+            new("24/7 Video Banking", ToStatusWithFeatureFallback(ToAvailabilityStatus(_bank?.Support?.Available24x7), featureLookup, "24-7-video-banking"), "fas fa-video"),
+            new("Airport Lounge Access", ToFeatureStatus(featureLookup, "airport-lounge-access"), "fas fa-couch"),
+            new("Travel Insurance", ToFeatureStatus(featureLookup, "travel-insurance"), "fas fa-plane-departure"),
+            new("Cashback Rewards", ToStatusFromParentCapability(_bank?.Products?.Cards, featureLookup, "cashback-rewards"), "fas fa-money-bill-trend-up"),
+            new("Concierge Services", ToFeatureStatus(featureLookup, "concierge-services"), "fas fa-concierge-bell")
+        };
+    }
+
+    private static bool ContainsCardSystem(IEnumerable<string>? cardSystems, string cardSystem)
+    {
+        return cardSystems?.Any(x => string.Equals(x, cardSystem, StringComparison.OrdinalIgnoreCase)) == true;
+    }
+
+    private static HashSet<string> BuildFeatureLookup(IEnumerable<string>? features)
+    {
+        var lookup = new HashSet<string>(StringComparer.Ordinal);
+        if (features == null)
+        {
+            return lookup;
+        }
+
+        foreach (var feature in features)
+        {
+            var normalized = NormalizeFeatureKey(feature);
+            if (!string.IsNullOrWhiteSpace(normalized))
+            {
+                lookup.Add(normalized);
+            }
+        }
+
+        return lookup;
+    }
+
+    private static string NormalizeFeatureKey(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return string.Empty;
+        }
+
+        var normalized = value.Trim().Normalize(NormalizationForm.FormKC).ToLowerInvariant();
+        var builder = new StringBuilder(normalized.Length);
+        var previousSeparator = false;
+
+        foreach (var character in normalized)
+        {
+            if (char.IsLetterOrDigit(character))
+            {
+                builder.Append(character);
+                previousSeparator = false;
+                continue;
+            }
+
+            if (!previousSeparator)
+            {
+                builder.Append('-');
+                previousSeparator = true;
+            }
+        }
+
+        return builder.ToString().Trim('-');
+    }
+
+    private static string ToFeatureStatus(ISet<string> featureLookup, params string[] featureKeys)
+    {
+        foreach (var featureKey in featureKeys)
+        {
+            if (featureLookup.Contains(NormalizeFeatureKey(featureKey)))
+            {
+                return "available";
+            }
+        }
+
+        return "unknown";
+    }
+
+    private static string ToStatusWithFeatureFallback(string status, ISet<string> featureLookup, params string[] featureKeys)
+    {
+        return status == "unknown"
+            ? ToFeatureStatus(featureLookup, featureKeys)
+            : status;
+    }
+
+    private static string ToStatusFromParentCapability(bool? parentCapability, ISet<string> featureLookup, params string[] featureKeys)
+    {
+        if (parentCapability == false)
+        {
+            return "unavailable";
+        }
+
+        return ToFeatureStatus(featureLookup, featureKeys);
+    }
+
+    private static string ToStatusFromClientCount(int? clientCount, ISet<string> featureLookup, params string[] featureKeys)
+    {
+        if (clientCount.HasValue && clientCount.Value <= 0)
+        {
+            return "unavailable";
+        }
+
+        return ToFeatureStatus(featureLookup, featureKeys);
+    }
+
+    private static string ToCombinedAvailabilityStatus(bool? firstValue, bool? secondValue)
+    {
+        if (firstValue == false || secondValue == false)
+        {
+            return "unavailable";
+        }
+
+        if (firstValue == true && secondValue == true)
+        {
+            return "available";
+        }
+
+        return "unknown";
+    }
+
+    private static string GetCryptoIntegrationStatus(string? cryptoExposure)
+    {
+        if (string.IsNullOrWhiteSpace(cryptoExposure))
+        {
+            return "unknown";
+        }
+
+        return cryptoExposure.Trim().ToLowerInvariant() switch
+        {
+            "none" => "unavailable",
+            "low" => "available",
+            "moderate" => "available",
+            "high" => "available",
+            _ => "unknown"
+        };
+    }
+
+    private static string ToAvailabilityStatus(bool value)
+    {
+        return value ? "available" : "unavailable";
+    }
+
+    private static string ToAvailabilityStatus(bool? value)
+    {
+        return value switch
+        {
+            true => "available",
+            false => "unavailable",
+            null => "unknown"
+        };
+    }
+
+    private static string ToLegacyKnownStatus(bool? value)
+    {
+        return value == true ? "available" : "unknown";
+    }
+
+    private static string ToLegacyPresenceStatus(int? value)
+    {
+        return value > 0 ? "available" : "unknown";
+    }
+
+    private static string ToPartialStatus(bool isPartial)
+    {
+        return isPartial ? "partial" : "unknown";
     }
 
     private List<MetricDto> GetFeatureMatrixMetrics()
     {
-        var features = GetStandardFeatureStatuses();
-        return features.Select(f => new MetricDto
-        {
-            Key = f.Name.ToLowerInvariant().Replace(" ", "-"),
-            Label = f.Name,
-            Icon = f.Icon,
-            Type = MetricType.Boolean,
-            Value = f.Status == "available" ? (object)true : 
-                    f.Status == "unavailable" ? (object)false : 
-                    (object)"unknown" // unknown = string value triggers question mark
-        }).ToList();
+        return GetStandardFeatureStatuses()
+            .Select(f => new MetricDto
+            {
+                Key = f.Name.ToLowerInvariant().Replace(" ", "-"),
+                Label = f.Name,
+                Icon = f.Icon,
+                Type = MetricType.Boolean,
+                Value = f.Status == "available" ? (object)true :
+                        f.Status == "unavailable" ? (object)false :
+                        (object)"unknown"
+            })
+            .ToList();
     }
 
     private Dictionary<string, List<FeeItem>> GetGroupedFees()
     {
-        if (_bank == null) return new Dictionary<string, List<FeeItem>>();
-        
-        var groups = new Dictionary<string, List<FeeItem>>();
-        
-        // Accounts & Maintenance
-        groups["AccountsMaintenance"] = new List<FeeItem>
+        if (_bank == null)
         {
-            new(Localization.GetString("BankDetail.AccountOpening"), _bank.Fees?.AccountFees?.AccountOpening?.ToString("C") ?? "€0"),
-            new(Localization.GetString("BankDetail.MonthlyMaintenance"), _bank.Fees?.AccountFees?.MonthlyMaintenance?.ToString("C") ?? "N/A"),
-            new(Localization.GetString("BankDetail.AccountClosure"), _bank.Fees?.AccountFees?.AccountClosure?.ToString("C") ?? "€0")
-        };
-        
-        // FX Markup
-        groups["FxMarkup"] = new List<FeeItem>
+            return new Dictionary<string, List<FeeItem>>();
+        }
+
+        var groups = new Dictionary<string, List<FeeItem>>
         {
-            new(Localization.GetString("BankDetail.FxMarkup"), 
-                _bank.Fees?.Commissions?.FxMarkupPercent != null ? $"{_bank.Fees.Commissions.FxMarkupPercent:F2}%" : "N/A")
+            ["accountsMaintenance"] = new List<FeeItem>
+            {
+                new(Localization.GetString("BankDetail.AccountOpening"), _bank.Fees?.AccountFees?.AccountOpening?.ToString("C") ?? "€0"),
+                new(Localization.GetString("BankDetail.MonthlyMaintenance"), _bank.Fees?.AccountFees?.MonthlyMaintenance?.ToString("C") ?? "N/A"),
+                new(Localization.GetString("BankDetail.AccountClosure"), _bank.Fees?.AccountFees?.AccountClosure?.ToString("C") ?? "€0")
+            },
+            ["fxMarkup"] = new List<FeeItem>
+            {
+                new(Localization.GetString("BankDetail.FxMarkup"),
+                    _bank.Fees?.Commissions?.FxMarkupPercent != null ? $"{_bank.Fees.Commissions.FxMarkupPercent:F2}%" : "N/A")
+            },
+            ["transfers"] = new List<FeeItem>
+            {
+                new(Localization.GetString("BankDetail.IncomingDomestic"),
+                    _bank.Fees?.Commissions?.IncomingDomesticPercent != null ? $"{_bank.Fees.Commissions.IncomingDomesticPercent:F2}%" : "N/A"),
+                new(Localization.GetString("BankDetail.IncomingInternational"),
+                    _bank.Fees?.Commissions?.IncomingInternationalPercent != null ? $"{_bank.Fees.Commissions.IncomingInternationalPercent:F2}%" : "N/A"),
+                new(Localization.GetString("BankDetail.OutgoingDomestic"),
+                    _bank.Fees?.Commissions?.OutgoingDomesticPercent != null ? $"{_bank.Fees.Commissions.OutgoingDomesticPercent:F2}%" : "N/A"),
+                new(Localization.GetString("BankDetail.OutgoingInternational"),
+                    _bank.Fees?.Commissions?.OutgoingInternationalPercent != null ? $"{_bank.Fees.Commissions.OutgoingInternationalPercent:F2}%" : "N/A")
+            },
+            ["specializedPayments"] = new List<FeeItem>
+            {
+                new(Localization.GetString("BankDetail.SwiftPayment"), _bank.Fees?.TransferFees?.SwiftPaymentProcessing?.ToString("C") ?? "N/A"),
+                new(Localization.GetString("BankDetail.UrgentPaymentSurcharge"), _bank.Fees?.TransferFees?.UrgentPaymentSurcharge?.ToString("C") ?? "€25"),
+                new(Localization.GetString("BankDetail.FxMarkup"),
+                    _bank.Fees?.Commissions?.FxMarkupPercent != null ? $"{_bank.Fees.Commissions.FxMarkupPercent:F2}%" : "N/A")
+            },
+            ["cardServices"] = new List<FeeItem>
+            {
+                new(Localization.GetString("BankDetail.CardIssuance"), _bank.Fees?.CardFees?.CardIssuance?.ToString("C") ?? "N/A"),
+                new(Localization.GetString("BankDetail.PremiumAnnualFee"), _bank.Fees?.CardFees?.PremiumCardAnnualFee?.ToString("C") ?? "€180")
+            },
+            ["atmCash"] = new List<FeeItem>
+            {
+                new(Localization.GetString("BankDetail.LocalWithdrawal"),
+                    _bank.Fees?.Commissions?.CashWithdrawalLocalAtmPercent != null ? $"{_bank.Fees.Commissions.CashWithdrawalLocalAtmPercent:F2}%" : "0.80%"),
+                new(Localization.GetString("BankDetail.InternationalAtm"),
+                    _bank.Fees?.Commissions?.CashWithdrawalInternationalAtmPercent != null ? $"{_bank.Fees.Commissions.CashWithdrawalInternationalAtmPercent:F2}%" : "1.80%")
+            },
+            ["punitiveAdmin"] = new List<FeeItem>
+            {
+                new(Localization.GetString("BankDetail.ChargebackHandling"), _bank.Fees?.TransferFees?.ChargebackHandling?.ToString("C") ?? "€30"),
+                new(Localization.GetString("BankDetail.DormancyFee"), "€15")
+            }
         };
-        
-        // Transfers
-        groups["Transfers"] = new List<FeeItem>
-        {
-            new(Localization.GetString("BankDetail.IncomingDomestic"), 
-                _bank.Fees?.Commissions?.IncomingDomesticPercent != null ? $"{_bank.Fees.Commissions.IncomingDomesticPercent:F2}%" : "N/A"),
-            new(Localization.GetString("BankDetail.IncomingInternational"), 
-                _bank.Fees?.Commissions?.IncomingInternationalPercent != null ? $"{_bank.Fees.Commissions.IncomingInternationalPercent:F2}%" : "N/A"),
-            new(Localization.GetString("BankDetail.OutgoingDomestic"), 
-                _bank.Fees?.Commissions?.OutgoingDomesticPercent != null ? $"{_bank.Fees.Commissions.OutgoingDomesticPercent:F2}%" : "N/A"),
-            new(Localization.GetString("BankDetail.OutgoingInternational"), 
-                _bank.Fees?.Commissions?.OutgoingInternationalPercent != null ? $"{_bank.Fees.Commissions.OutgoingInternationalPercent:F2}%" : "N/A")
-        };
-        
-        // Specialized Payments
-        groups["SpecializedPayments"] = new List<FeeItem>
-        {
-            new(Localization.GetString("BankDetail.SwiftPayment"), _bank.Fees?.TransferFees?.SwiftPaymentProcessing?.ToString("C") ?? "N/A"),
-            new(Localization.GetString("BankDetail.UrgentPaymentSurcharge"), _bank.Fees?.TransferFees?.UrgentPaymentSurcharge?.ToString("C") ?? "€25"),
-            new(Localization.GetString("BankDetail.FxMarkup"), 
-                _bank.Fees?.Commissions?.FxMarkupPercent != null ? $"{_bank.Fees.Commissions.FxMarkupPercent:F2}%" : "N/A")
-        };
-        
-        // Card Services
-        groups["CardServices"] = new List<FeeItem>
-        {
-            new(Localization.GetString("BankDetail.CardIssuance"), _bank.Fees?.CardFees?.CardIssuance?.ToString("C") ?? "N/A"),
-            new(Localization.GetString("BankDetail.PremiumAnnualFee"), _bank.Fees?.CardFees?.PremiumCardAnnualFee?.ToString("C") ?? "€180")
-        };
-        
-        // ATM & Cash
-        groups["AtmCash"] = new List<FeeItem>
-        {
-            new(Localization.GetString("BankDetail.LocalWithdrawal"), 
-                _bank.Fees?.Commissions?.CashWithdrawalLocalAtmPercent != null ? $"{_bank.Fees.Commissions.CashWithdrawalLocalAtmPercent:F2}%" : "0.80%"),
-            new(Localization.GetString("BankDetail.InternationalAtm"), 
-                _bank.Fees?.Commissions?.CashWithdrawalInternationalAtmPercent != null ? $"{_bank.Fees.Commissions.CashWithdrawalInternationalAtmPercent:F2}%" : "1.80%")
-        };
-        
-        // Punitive & Admin
-        groups["PunitiveAdmin"] = new List<FeeItem>
-        {
-            new(Localization.GetString("BankDetail.ChargebackHandling"), _bank.Fees?.TransferFees?.ChargebackHandling?.ToString("C") ?? "€30"),
-            new(Localization.GetString("BankDetail.DormancyFee"), "€15")
-        };
-        
+
         return groups;
     }
 
     private List<FeeComparison> CalculateFeeComparisonData()
     {
-        if (_bank == null) return new List<FeeComparison>();
-        
-        // Calculate average transfer cost
-        var transferCosts = new List<decimal?> 
-        { 
+        if (_bank == null)
+        {
+            return new List<FeeComparison>();
+        }
+
+        var transferCosts = new List<decimal?>
+        {
             _bank.Fees?.Commissions?.IncomingDomesticPercent.HasValue == true ? (decimal)_bank.Fees.Commissions.IncomingDomesticPercent.Value : null,
             _bank.Fees?.Commissions?.OutgoingDomesticPercent.HasValue == true ? (decimal)_bank.Fees.Commissions.OutgoingDomesticPercent.Value : null,
             _bank.Fees?.Commissions?.IncomingInternationalPercent.HasValue == true ? (decimal)_bank.Fees.Commissions.IncomingInternationalPercent.Value : null,
             _bank.Fees?.Commissions?.OutgoingInternationalPercent.HasValue == true ? (decimal)_bank.Fees.Commissions.OutgoingInternationalPercent.Value : null
         }.Where(f => f != null).Select(f => f!.Value).ToList();
-        
+
         var avgTransferCost = transferCosts.Any() ? transferCosts.Average() : 0;
-        
-        // Calculate monthly maintenance (single value)
-        var monthlyMaintenance = _bank.Fees?.AccountFees?.MonthlyMaintenance.HasValue == true 
-            ? (decimal)_bank.Fees.AccountFees.MonthlyMaintenance.Value 
+        var monthlyMaintenance = _bank.Fees?.AccountFees?.MonthlyMaintenance.HasValue == true
+            ? (decimal)_bank.Fees.AccountFees.MonthlyMaintenance.Value
             : 0;
-        
-        // ATM fees (use fixed placeholder)
-        var atmFees = 1.30m; // Average of 0.80% and 1.80%
-        
-        // Special surcharges (SWIFT + Urgent)
-        var swiftFee = _bank.Fees?.TransferFees?.SwiftPaymentProcessing.HasValue == true 
-            ? (decimal)_bank.Fees.TransferFees.SwiftPaymentProcessing.Value 
+
+        var atmFees = 1.30m;
+        var swiftFee = _bank.Fees?.TransferFees?.SwiftPaymentProcessing.HasValue == true
+            ? (decimal)_bank.Fees.TransferFees.SwiftPaymentProcessing.Value
             : 18m;
-        var specialSurcharges = (swiftFee + 25) / 2; // Average
-        
+        var specialSurcharges = (swiftFee + 25) / 2;
+
         return new List<FeeComparison>
         {
             new(Localization.GetString("BankDetail.TransferCosts"), avgTransferCost, GetFeeBucket(avgTransferCost, 1, 2)),
@@ -1095,30 +1004,5 @@ else
         if (value < lowThreshold) return "LOW";
         if (value < mediumThreshold) return "MEDIUM";
         return "HIGH";
-    }
-
-    // Helper record types
-    private record DemoMetric
-    {
-        public string Label { get; set; } = "";
-        public string Value { get; set; } = "";
-        public string Icon { get; set; } = "";
-    }
-
-    private record FeatureStatus(string Name, string Status, string Icon);
-    private record FeeItem(string Label, string Value);
-    private record FeeComparison(string Category, decimal Value, string Bucket);
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_sceneRef != null)
-        {
-            try
-            {
-                await JS.InvokeVoidAsync("sceneScroll.dispose");
-            }
-            catch (JSDisconnectedException) { }
-            _sceneRef.Dispose();
-        }
     }
 }

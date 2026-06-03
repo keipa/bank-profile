@@ -4,6 +4,9 @@ namespace BankProfiles.Web.Domain.BankProfiles;
 
 public class BankMetadata
 {
+   [JsonPropertyName("views")]
+   public long? Views { get; set; }
+
    [JsonPropertyName("createdAt")]
    public DateTime? CreatedAt { get; set; }
     

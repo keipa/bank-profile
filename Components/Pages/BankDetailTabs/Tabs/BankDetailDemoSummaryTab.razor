@@ -1,0 +1,27 @@
+@using BankProfiles.Web.Application.Interfaces.Services.Localization
+@using BankProfiles.Web.Components.Pages.BankDetailTabs.Models
+@inject ILocalizationService Localization
+
+<section class="scene scene-demo-summary">
+    <div class="scene-inner">
+        <div class="scene-content">
+            <div class="scene-section-header">
+                <h2 class="scene-title">@Localization.GetString("BankDetail.DemoSummary")</h2>
+            </div>
+            <div class="bd-grid-3col">
+                @foreach (var metric in DemoMetrics)
+                {
+                    <div class="bd-card">
+                        <i class="@metric.Icon bd-card-label"></i>
+                        <p class="bd-card-value">@metric.Value</p>
+                        <p class="bd-card-label">@metric.Label</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] public List<DemoMetric> DemoMetrics { get; set; } = new();
+}

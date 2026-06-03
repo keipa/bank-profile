@@ -16,23 +16,44 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BankProfiles.Web.Application.Features.Feedback.Services;
 
-public class FeedbackService(
-   IDbContextFactory<BankDbContext> contextFactory,
-   IEventStoreService eventStoreService,
-   IEventMigrationService eventMigrationService,
-   IBankDataService bankDataService,
-   ICacheManager cacheManager,
-   IWebHostEnvironment environment,
-   ILogger<FeedbackService> logger)
-   : IFeedbackService
+public class FeedbackService : IFeedbackService
 {
-    private const int MaxSubmissionsPerDay = 10;
-    private const int RateLimitWindowHours = 24;
     private const int CleanupDays = 7;
     private const int MaxReviewerLength = 100;
     private const int MaxReviewNotesLength = 2000;
     private const int MaxEventCommentLength = 1000;
     private const string AllBanksCacheKey = "all_banks";
+
+    private readonly IDbContextFactory<BankDbContext> _contextFactory;
+    private readonly IEventStoreService _eventStoreService;
+    private readonly IEventMigrationService _eventMigrationService;
+    private readonly IBankDataService _bankDataService;
+    private readonly ICacheManager _cacheManager;
+    private readonly IWebHostEnvironment _environment;
+    private readonly ILogger<FeedbackService> _logger;
+    private readonly int _maxSubmissionsPerDay;
+    private readonly int _rateLimitWindowHours;
+
+    public FeedbackService(
+        IDbContextFactory<BankDbContext> contextFactory,
+        IEventStoreService eventStoreService,
+        IEventMigrationService eventMigrationService,
+        IBankDataService bankDataService,
+        ICacheManager cacheManager,
+        IWebHostEnvironment environment,
+        ILogger<FeedbackService> logger,
+        IConfiguration configuration)
+    {
+        _contextFactory = contextFactory;
+        _eventStoreService = eventStoreService;
+        _eventMigrationService = eventMigrationService;
+        _bankDataService = bankDataService;
+        _cacheManager = cacheManager;
+        _environment = environment;
+        _logger = logger;
+        _maxSubmissionsPerDay = configuration.GetValue<int>("RateLimitSettings:Feedback:MaxSubmissionsPerDay", 10);
+        _rateLimitWindowHours = configuration.GetValue<int>("RateLimitSettings:Feedback:WindowHours", 24);
+    }
 
     public async Task<bool> SubmitFeedbackAsync(MetricFeedback feedback)
     {
@@ -40,39 +61,39 @@ public class FeedbackService(
         {
             if (!ValidateInput(feedback))
             {
-                logger.LogWarning("Invalid feedback submission from IP: {IP}", feedback.SubmitterIP);
+                _logger.LogWarning("Invalid feedback submission from IP: {IP}", feedback.SubmitterIP);
                 return false;
             }
 
             SanitizeInput(feedback);
 
-            await using var context = await contextFactory.CreateDbContextAsync();
+            await using var context = await _contextFactory.CreateDbContextAsync();
             await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
             var now = DateTime.UtcNow;
 
             if (!string.IsNullOrEmpty(feedback.SubmitterIP))
             {
-                var cutoffTime = now.AddHours(-RateLimitWindowHours);
+                var cutoffTime = now.AddHours(-_rateLimitWindowHours);
                 var submissionCount = await context.FeedbackSubmissions
                     .Where(fs => fs.SubmitterIP == feedback.SubmitterIP && fs.SubmissionDate >= cutoffTime)
                     .CountAsync();
 
-                if (submissionCount >= MaxSubmissionsPerDay)
+                if (submissionCount >= _maxSubmissionsPerDay)
                 {
-                    logger.LogWarning("Rate limit exceeded for IP: {IP}", feedback.SubmitterIP);
+                    _logger.LogWarning("Rate limit exceeded for IP: {IP}", feedback.SubmitterIP);
                     return false;
                 }
             }
 
             if (!await ResolveBankIdentifiersAsync(context, feedback))
             {
-                logger.LogWarning("Feedback submission contains invalid bank code: {BankCode}", feedback.BankCode);
+                _logger.LogWarning("Feedback submission contains invalid bank code: {BankCode}", feedback.BankCode);
                 return false;
             }
 
             if (!ResolveMetricPath(feedback))
             {
-                logger.LogWarning(
+                _logger.LogWarning(
                     "Feedback submission contains unknown metric mapping. Category: {Category}, Metric: {MetricName}",
                     feedback.MetricCategory,
                     feedback.MetricName);
@@ -99,7 +120,7 @@ public class FeedbackService(
             await context.SaveChangesAsync();
             await transaction.CommitAsync();
 
-            logger.LogInformation(
+            _logger.LogInformation(
                 "Feedback submitted successfully from IP: {IP}, Bank: {BankCode}, MetricPath: {MetricPath}",
                 feedback.SubmitterIP,
                 feedback.BankCode,
@@ -109,14 +130,14 @@ public class FeedbackService(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error submitting feedback from IP: {IP}", feedback.SubmitterIP);
+            _logger.LogError(ex, "Error submitting feedback from IP: {IP}", feedback.SubmitterIP);
             return false;
         }
     }
 
     public async Task<List<MetricFeedback>> GetFeedbackForBankAsync(int? bankId)
     {
-        await using var context = await contextFactory.CreateDbContextAsync();
+        await using var context = await _contextFactory.CreateDbContextAsync();
 
         var query = context.MetricFeedbacks.AsQueryable();
 
@@ -132,7 +153,7 @@ public class FeedbackService(
 
     public async Task<List<MetricFeedback>> GetFeedbackByStatusAsync(string? status = null, int take = 200)
     {
-        await using var context = await contextFactory.CreateDbContextAsync();
+        await using var context = await _contextFactory.CreateDbContextAsync();
 
         var normalizedTake = Math.Clamp(take, 1, 1000);
         var query = context.MetricFeedbacks.AsQueryable();
@@ -152,7 +173,7 @@ public class FeedbackService(
 
     public async Task<FeedbackModerationResult> ApproveFeedbackAsync(int feedbackId, string reviewedBy, string? reviewNotes)
     {
-        if (!environment.IsDevelopment())
+        if (!_environment.IsDevelopment())
         {
             return new FeedbackModerationResult
             {
@@ -177,7 +198,7 @@ public class FeedbackService(
 
         try
         {
-            await using var context = await contextFactory.CreateDbContextAsync();
+            await using var context = await _contextFactory.CreateDbContextAsync();
             var feedback = await context.MetricFeedbacks.FirstOrDefaultAsync(f => f.FeedbackId == feedbackId);
             if (feedback == null)
             {
@@ -257,9 +278,9 @@ public class FeedbackService(
                 };
             }
 
-            if (!await eventStoreService.HasEventsAsync(bankCode))
+            if (!await _eventStoreService.HasEventsAsync(bankCode))
             {
-                var migrationResult = await eventMigrationService.MigrateSingleBankAsync(bankCode);
+                var migrationResult = await _eventMigrationService.MigrateSingleBankAsync(bankCode);
                 if (migrationResult.Errors.Count > 0)
                 {
                     return new FeedbackModerationResult
@@ -271,7 +292,7 @@ public class FeedbackService(
                 }
             }
 
-            var bankProfile = await bankDataService.GetBankByCodeAsync(bankCode);
+            var bankProfile = await _bankDataService.GetBankByCodeAsync(bankCode);
             if (bankProfile == null)
             {
                 return new FeedbackModerationResult
@@ -328,7 +349,7 @@ public class FeedbackService(
 
             InvalidateBankCache(bankCode);
 
-            logger.LogInformation(
+            _logger.LogInformation(
                 "Feedback {FeedbackId} approved by {Reviewer}. Applied event {EventId} for {BankCode} ({MetricPath}).",
                 feedback.FeedbackId,
                 reviewer,
@@ -344,7 +365,7 @@ public class FeedbackService(
         }
         catch (DbUpdateConcurrencyException ex)
         {
-            logger.LogWarning(ex, "Feedback {FeedbackId} was already reviewed by another moderator.", feedbackId);
+            _logger.LogWarning(ex, "Feedback {FeedbackId} was already reviewed by another moderator.", feedbackId);
             return new FeedbackModerationResult
             {
                 Success = false,
@@ -354,7 +375,7 @@ public class FeedbackService(
         }
         catch (DbUpdateException ex)
         {
-            logger.LogError(ex, "Database error while approving feedback {FeedbackId}.", feedbackId);
+            _logger.LogError(ex, "Database error while approving feedback {FeedbackId}.", feedbackId);
             return new FeedbackModerationResult
             {
                 Success = false,
@@ -366,7 +387,7 @@ public class FeedbackService(
 
     public async Task<FeedbackModerationResult> RejectFeedbackAsync(int feedbackId, string reviewedBy, string? reviewNotes)
     {
-        if (!environment.IsDevelopment())
+        if (!_environment.IsDevelopment())
         {
             return new FeedbackModerationResult
             {
@@ -391,7 +412,7 @@ public class FeedbackService(
 
         try
         {
-            await using var context = await contextFactory.CreateDbContextAsync();
+            await using var context = await _contextFactory.CreateDbContextAsync();
             var feedback = await context.MetricFeedbacks.FirstOrDefaultAsync(f => f.FeedbackId == feedbackId);
             if (feedback == null)
             {
@@ -424,13 +445,13 @@ public class FeedbackService(
             await context.SaveChangesAsync();
             await transaction.CommitAsync();
 
-            logger.LogInformation("Feedback {FeedbackId} rejected by {Reviewer}.", feedback.FeedbackId, reviewer);
+            _logger.LogInformation("Feedback {FeedbackId} rejected by {Reviewer}.", feedback.FeedbackId, reviewer);
 
             return new FeedbackModerationResult { Success = true };
         }
         catch (DbUpdateConcurrencyException ex)
         {
-            logger.LogWarning(ex, "Feedback {FeedbackId} was already reviewed by another moderator.", feedbackId);
+            _logger.LogWarning(ex, "Feedback {FeedbackId} was already reviewed by another moderator.", feedbackId);
             return new FeedbackModerationResult
             {
                 Success = false,
@@ -440,7 +461,7 @@ public class FeedbackService(
         }
         catch (DbUpdateException ex)
         {
-            logger.LogError(ex, "Database error while rejecting feedback {FeedbackId}.", feedbackId);
+            _logger.LogError(ex, "Database error while rejecting feedback {FeedbackId}.", feedbackId);
             return new FeedbackModerationResult
             {
                 Success = false,
@@ -459,19 +480,19 @@ public class FeedbackService(
 
         try
         {
-            await using var context = await contextFactory.CreateDbContextAsync();
+            await using var context = await _contextFactory.CreateDbContextAsync();
 
-            var cutoffTime = DateTime.UtcNow.AddHours(-RateLimitWindowHours);
+            var cutoffTime = DateTime.UtcNow.AddHours(-_rateLimitWindowHours);
 
             var submissionCount = await context.FeedbackSubmissions
                 .Where(fs => fs.SubmitterIP == ipAddress && fs.SubmissionDate >= cutoffTime)
                 .CountAsync();
 
-            return submissionCount < MaxSubmissionsPerDay;
+            return submissionCount < _maxSubmissionsPerDay;
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error checking rate limit for IP: {IP}", ipAddress);
+            _logger.LogError(ex, "Error checking rate limit for IP: {IP}", ipAddress);
             return false;
         }
     }
@@ -480,24 +501,24 @@ public class FeedbackService(
     {
         if (string.IsNullOrEmpty(ipAddress))
         {
-            return MaxSubmissionsPerDay;
+            return _maxSubmissionsPerDay;
         }
 
         try
         {
-            await using var context = await contextFactory.CreateDbContextAsync();
+            await using var context = await _contextFactory.CreateDbContextAsync();
 
-            var cutoffTime = DateTime.UtcNow.AddHours(-RateLimitWindowHours);
+            var cutoffTime = DateTime.UtcNow.AddHours(-_rateLimitWindowHours);
 
             var submissionCount = await context.FeedbackSubmissions
                 .Where(fs => fs.SubmitterIP == ipAddress && fs.SubmissionDate >= cutoffTime)
                 .CountAsync();
 
-            return Math.Max(0, MaxSubmissionsPerDay - submissionCount);
+            return Math.Max(0, _maxSubmissionsPerDay - submissionCount);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error getting remaining submissions for IP: {IP}", ipAddress);
+            _logger.LogError(ex, "Error getting remaining submissions for IP: {IP}", ipAddress);
             return 0;
         }
     }
@@ -506,7 +527,7 @@ public class FeedbackService(
     {
         try
         {
-            await using var context = await contextFactory.CreateDbContextAsync();
+            await using var context = await _contextFactory.CreateDbContextAsync();
 
             var cutoffDate = DateTime.UtcNow.AddDays(-CleanupDays);
 
@@ -519,12 +540,12 @@ public class FeedbackService(
                 context.FeedbackSubmissions.RemoveRange(oldSubmissions);
                 await context.SaveChangesAsync();
 
-                logger.LogInformation("Cleaned up {Count} old feedback submissions", oldSubmissions.Count);
+                _logger.LogInformation("Cleaned up {Count} old feedback submissions", oldSubmissions.Count);
             }
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error cleaning up old submissions");
+            _logger.LogError(ex, "Error cleaning up old submissions");
         }
     }
 
@@ -888,7 +909,8 @@ public class FeedbackService(
 
     private void InvalidateBankCache(string bankCode)
     {
-        cacheManager.Remove($"bank_{bankCode}");
-        cacheManager.Remove(AllBanksCacheKey);
+        _cacheManager.Remove($"bank_{bankCode}");
+        _cacheManager.Remove(AllBanksCacheKey);
     }
 }
+
